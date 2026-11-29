@@ -5,7 +5,7 @@ import { Link } from '../nav/Nav'
 import { buttonClass } from './buttonStyles'
 
 type Props =
-  | { variant: 'public' }
+  | { variant: 'public'; active?: '/login' | '/register' }
   | { variant: 'app'; roleLabel: string; onHome?: () => void }
 
 /** Dark pill navbar shared by the landing page and signed-in screens. */
@@ -35,20 +35,27 @@ export function Navbar(props: Props) {
           <>
             <ul className="hidden items-center gap-1 md:flex">
               <li>
-                <a href="#how-it-works" className={buttonClass('onDark', 'sm', 'focus-visible:outline-pink')}>
+                <Link to="/#how-it-works" className={buttonClass('onDark', 'sm', 'focus-visible:outline-pink')}>
                   How it works
-                </a>
+                </Link>
               </li>
-              <li><a href="#network" className={buttonClass('onDark', 'sm', 'focus-visible:outline-pink')}>Explore the map</a></li>
+              <li><Link to="/#network" className={buttonClass('onDark', 'sm', 'focus-visible:outline-pink')}>Explore the map</Link></li>
               <li>
-                <a href="#faq" className={buttonClass('onDark', 'sm', 'focus-visible:outline-pink')}>
+                <Link to="/#faq" className={buttonClass('onDark', 'sm', 'focus-visible:outline-pink')}>
                   FAQ
-                </a>
+                </Link>
               </li>
             </ul>
-            <Link to="/login" className={buttonClass('onDark', 'md', 'shrink-0 bg-white/10 focus-visible:outline-pink')}>
-              Sign in
-            </Link>
+            <div className="flex shrink-0 items-center gap-1">
+              <Link to="/login" aria-current={props.active === '/login' ? 'page' : undefined}
+                className={buttonClass('onDark', 'md', 'max-sm:px-3 aria-[current=page]:bg-white/10 focus-visible:outline-pink')}>
+                Sign in
+              </Link>
+              <Link to="/register" aria-current={props.active === '/register' ? 'page' : undefined}
+                className={buttonClass('primary', 'md', 'max-sm:px-3 focus-visible:outline-pink')}>
+                Register
+              </Link>
+            </div>
           </>
         ) : (
           <span className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-cream">{props.roleLabel}</span>

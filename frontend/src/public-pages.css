@@ -1,0 +1,79 @@
+html:has(.public-shell) { scrollbar-gutter: stable; }
+.public-shell { min-height: 100dvh; background: var(--bm-cream); }
+.public-route:focus { outline: none; }
+.public-route--account .bm-page { min-height: 0; padding: 0; background: transparent; }
+.public-route--account .bm-panel {
+  max-width: 72rem;
+  min-height: calc(100dvh - 4.75rem);
+  padding: 0 clamp(1.25rem, 5vw, 3rem);
+  background: transparent;
+  box-shadow: none;
+}
+.account-main {
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.25rem, 4vw, 3.5rem);
+  padding: clamp(1.5rem, 6vw, 4.5rem) 0 3rem;
+}
+.account-intro {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.25rem;
+  overflow: hidden;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid #e8b9bd;
+  border-radius: 1.75rem;
+  background: #f9d9dc;
+  text-align: left;
+}
+.account-intro h1 { font: 600 clamp(2rem, 5vw, 3.75rem)/1.02 Fredoka, system-ui, sans-serif; letter-spacing: -.025em; }
+.account-intro p { max-width: 33ch; margin: .8rem 0 0; color: #573b41; font-size: clamp(1rem, 2vw, 1.125rem); line-height: 1.55; }
+.account-illustration {
+  display: none;
+  position: relative;
+  isolation: isolate;
+  width: min(100%, 11rem);
+  align-self: flex-end;
+}
+.account-illustration::before {
+  content: '';
+  position: absolute;
+  width: 88%;
+  aspect-ratio: 1;
+  top: 55%;
+  left: 50%;
+  translate: -50% -50%;
+  border: 1px solid #d995a1;
+  border-radius: 50%;
+  box-shadow: 0 0 0 12px #fff9f770;
+  background: #fff9f790;
+  z-index: -1;
+}
+.account-illustration .bm-bag { display: block; width: 6rem; height: auto; margin: 0 auto; }
+.account-main .bm-card {
+  justify-self: stretch;
+  max-width: none;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  border: 1px solid #dec8c9;
+  border-radius: 1.75rem;
+  background: #fffbf9;
+  box-shadow: 4px 5px #e6ccd0;
+}
+.account-main .bm-button { border-radius: 999px; }
+
+@media (min-width: 768px) {
+  .account-main { grid-template-columns: minmax(0, .95fr) minmax(0, 1fr); }
+  .account-main.bm-main--register { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+  .account-intro { min-height: 21rem; }
+  .account-illustration { display: block; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .public-route { animation: public-page-in 240ms cubic-bezier(.23, 1, .32, 1) both; }
+  @keyframes public-page-in {
+    from { opacity: .35; transform: translateY(7px); }
+    to { opacity: 1; transform: none; }
+  }
+}

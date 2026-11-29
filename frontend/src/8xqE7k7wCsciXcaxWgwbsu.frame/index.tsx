@@ -2,7 +2,7 @@ import { NavProvider } from '../shared/bloodmatcher/nav'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from '../shared/bloodmatcher/nav'
 
-import { BloodBag, Heart } from '../shared/bloodmatcher/components/BmArt'
+import { AccountIntro } from '../shared/bloodmatcher/components/AccountIntro'
 import { BmLink, BmNav } from '../shared/bloodmatcher/components/BmNav'
 import { clearSession, homeFor, normaliseRole, storeCredentials, storeSession } from '../shared/bloodmatcher/lib/session'
 
@@ -10,7 +10,7 @@ import { clearSession, homeFor, normaliseRole, storeCredentials, storeSession } 
 /** Register stores the freshly created email here so Sign in can prefill it. */
 const PREFILL_KEY = 'bm:registeredEmail'
 
-function SignInPage() {
+function SignInPage({ embedded }: { embedded?: boolean }) {
   const navigate = useNavigate()
   const [email, setEmail] = useState(() => {
     const prefill = sessionStorage.getItem(PREFILL_KEY)
@@ -88,28 +88,10 @@ function SignInPage() {
   return (
       <div className="bm-page">
         <div className="bm-panel">
-          <BmNav active="/login" onNavigate={navigate} />
+          {!embedded && <BmNav active="/login" onNavigate={navigate} />}
 
-          <main className="bm-main">
-            <Heart className="bm-heart bm-heart-1" />
-            <Heart className="bm-heart bm-heart-2" />
-            <Heart className="bm-heart bm-heart-3" />
-
-            <section className="bm-intro">
-              <h1 className="bm-title">
-                Welcome
-                <br />
-                back
-              </h1>
-              <p className="bm-script">every drop finds its match</p>
-              <div className="bm-dots" aria-hidden="true">
-                {Array.from({ length: 8 }).map((_, i) => <span key={i} />)}
-              </div>
-              <p className="bm-tag">Together, we're stronger</p>
-              <p className="bm-lede">
-                Sign in to see blood requests near you, or to post urgent needs for your hospital.
-              </p>
-            </section>
+          <main className="bm-main account-main">
+            <AccountIntro title="Welcome back" summary="Sign in to see blood requests matched to you or manage your hospital’s requests." />
 
             <section className="bm-card" aria-labelledby="signin-heading">
               <h2 id="signin-heading" className="bm-card-title">Sign in</h2>
@@ -183,8 +165,6 @@ function SignInPage() {
               )}
             </section>
 
-            <BloodBag />
-            <p className="bm-follow">stay informed,<br />follow us</p>
           </main>
         </div>
       </div>
@@ -195,13 +175,13 @@ function SignInPage() {
 
 /* ---------- frame ---------- */
 
-type Props = Partial<typeof args> & { onNavigate?: (path: string) => void }
+type Props = Partial<typeof args> & { onNavigate?: (path: string) => void; embedded?: boolean }
 
 export default function SignIn(props: Props) {
-  const { onNavigate, ...rest } = { ...args, ...props }
+  const { onNavigate, embedded, ...rest } = { ...args, ...props }
   return (
       <NavProvider onNavigate={onNavigate} params={rest as Record<string, string>}>
-        <SignInPage />
+        <SignInPage embedded={embedded} />
       </NavProvider>
   )
 }

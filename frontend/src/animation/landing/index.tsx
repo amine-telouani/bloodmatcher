@@ -19,10 +19,10 @@ import { NetworkMap } from './components/NetworkMap'
 import { FaqList } from './components/FaqList'
 import { useSectionBackdrop } from './components/useSectionBackdrop'
 
-type Props = Partial<typeof args> & { onNavigate: (to: AppPath) => void }
+type Props = Partial<typeof args> & { onNavigate: (to: AppPath) => void; embedded?: boolean }
 
 export default function Landing(props: Props) {
-  const { headline, onNavigate } = { ...args, ...props }
+  const { headline, onNavigate, embedded } = { ...args, ...props }
   const rootRef = useRef<HTMLDivElement>(null)
   const mainRef = useRef<HTMLElement>(null)
   const heroRef = useRef<HTMLElement>(null)
@@ -43,13 +43,13 @@ export default function Landing(props: Props) {
           style={reduced ? { backgroundColor: SECTION_TONES.cream } : { backgroundColor: backdrop }}
           className="animation-page relative min-w-0 overflow-x-clip font-sans text-ink"
         >
-          <a
+          {!embedded && <a
             href="#main"
             className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-cream"
           >
             Skip to content
-          </a>
-          <Navbar variant="public" />
+          </a>}
+          {!embedded && <Navbar variant="public" />}
 
           <main ref={mainRef} id="main" className="relative isolate">
             {/* 1 · Hero */}

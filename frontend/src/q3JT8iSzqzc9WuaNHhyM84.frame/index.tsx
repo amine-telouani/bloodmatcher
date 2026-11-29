@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent, type HTMLAttributes } from 'react'
 import { useNavigate } from '../shared/bloodmatcher/nav'
 
 import { BmLink, BmNav } from '../shared/bloodmatcher/components/BmNav'
+import { AccountIntro } from '../shared/bloodmatcher/components/AccountIntro'
 import { readFieldErrors } from '../shared/bloodmatcher/lib/api'
 import { homeFor, storeSession, type Role, type Session } from '../shared/bloodmatcher/lib/session'
 
@@ -40,7 +41,7 @@ const EMPTY: Values = {
 
 type RegistrationRole = Extract<Role, 'donor' | 'hospital'>
 
-function RegisterPage({ initialRole }: { initialRole: RegistrationRole }) {
+function RegisterPage({ initialRole, embedded }: { initialRole: RegistrationRole; embedded?: boolean }) {
   const navigate = useNavigate()
   const [role, setRole] = useState<RegistrationRole>(initialRole)
   const [values, setValues] = useState<Values>(EMPTY)
@@ -127,30 +128,13 @@ function RegisterPage({ initialRole }: { initialRole: RegistrationRole }) {
   return (
     <div className="bm-page">
       <div className="bm-panel">
-        <BmNav active="/register" onNavigate={navigate} />
+        {!embedded && <BmNav active="/register" onNavigate={navigate} />}
 
-        <main className="bm-main bm-main--register">
-          <Heart className="bm-heart bm-heart-1" />
-          <Heart className="bm-heart bm-heart-2" />
-          <Heart className="bm-heart bm-heart-3" />
-
-          <section className="bm-intro">
-            <h1 className="bm-title">
-              Join the
-              <br />
-              match
-            </h1>
-            <p className="bm-script">one drop, the right place</p>
-            <div className="bm-dots" aria-hidden="true">
-              {Array.from({ length: 8 }).map((_, i) => <span key={i} />)}
-            </div>
-            <p className="bm-tag">{role === 'donor' ? 'Donors save lives nearby' : 'Reach donors in minutes'}</p>
-            <p className="bm-lede">
-              {role === 'donor'
-                ? 'We’ll alert you only when a hospital near you needs your blood type.'
-                : 'Post urgent requests and we’ll match them with compatible donors close by.'}
-            </p>
-          </section>
+        <main className="bm-main bm-main--register account-main">
+          <AccountIntro title={role === 'donor' ? 'Join the match' : 'Register your hospital'}
+            summary={role === 'donor'
+              ? 'Get alerts when a nearby hospital needs your blood type while you’re available.'
+              : 'Once your hospital is verified, you can post urgent requests and reach compatible donors nearby.'} />
 
           <section className="bm-card bm-card--wide" aria-labelledby="register-heading">
             <h2 id="register-heading" className="bm-card-title">Create your account</h2>
@@ -405,20 +389,6 @@ function TextField({ id, label, value, error, onChange, onBlur, type = 'text', .
   )
 }
 
-function Heart({ className }: { className: string }) {
-  return (
-    <svg className={className} width="18" height="16" viewBox="0 0 18 16" aria-hidden="true">
-      <path
-        d="M9 14.5S1.5 10 1.5 5.2A3.7 3.7 0 0 1 9 3.6a3.7 3.7 0 0 1 7.5 1.6C16.5 10 9 14.5 9 14.5Z"
-        fill="none"
-        stroke="var(--bm-ink)"
-        strokeWidth="1.4"
-        strokeLinejoin="round"
-      />
-    </svg>
-  )
-}
-
 
 /* ---------- Data & validation ---------- */
 
@@ -574,13 +544,13 @@ async function register(role: Role, v: Values): Promise<RegisterResult> {
 
 /* ---------- frame ---------- */
 
-type Props = Partial<typeof args> & { onNavigate?: (path: string) => void; initialRole?: RegistrationRole }
+type Props = Partial<typeof args> & { onNavigate?: (path: string) => void; initialRole?: RegistrationRole; embedded?: boolean }
 
 export default function Register(props: Props) {
-  const { onNavigate, initialRole = 'donor', ...rest } = { ...args, ...props }
+  const { onNavigate, initialRole = 'donor', embedded, ...rest } = { ...args, ...props }
   return (
     <NavProvider onNavigate={onNavigate} params={rest as Record<string, string>}>
-      <RegisterPage initialRole={initialRole} />
+      <RegisterPage initialRole={initialRole} embedded={embedded} />
     </NavProvider>
   )
 }
