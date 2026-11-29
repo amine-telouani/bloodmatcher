@@ -9,6 +9,7 @@ import { UrgencyBloodBag } from '../shared/components/UrgencyBloodBag'
 import { buttonClass } from '../shared/components/buttonStyles'
 import { useChoreography } from '../shared/hooks/useChoreography'
 import { SECTION_TONES, type SectionTone } from '../shared/tokens'
+import { Wordmark } from '../../shared/bloodmatcher/components/BloodmatcherLogo'
 
 import { HeroIllustration } from './components/HeroIllustration'
 import { GUIDE_ARRIVAL, ScrollGuide } from './components/ScrollGuide'
@@ -270,9 +271,7 @@ export default function Landing(props: Props) {
 
               <footer className="mx-auto mt-20 max-w-6xl px-5 pb-10 sm:px-8">
                 <div className="flex flex-col gap-5 border-t border-ink/20 pt-6 text-sm text-ink sm:flex-row sm:items-center sm:justify-between">
-                  <p>
-                    <span className="font-display text-base font-semibold">BloodMatcher</span>
-                  </p>
+                  <Link to="/" aria-label="BloodMatcher home"><Wordmark size={18} decorative /></Link>
                   <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
                     <a href="#how-it-works" className="hover:underline">
                       How it works

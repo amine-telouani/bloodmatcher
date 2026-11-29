@@ -90,7 +90,7 @@ function fromBackend(r: BackendRequest): BloodRequest {
   }
 }
 
-async function getRequest(id: string): Promise<BloodRequest> {
+export async function getRequest(id: string): Promise<BloodRequest> {
   return fromBackend(await apiFetch<BackendRequest>(ENDPOINTS.requestById(id)))
 }
 
@@ -108,7 +108,7 @@ export const hospitalApi = {
       try {
         out.push(await getRequest(id))
       } catch (err) {
-        if (err instanceof ApiError && err.status === 401) throw err
+        if (!(err instanceof ApiError) || ![403, 404].includes(err.status)) throw err
       }
     }
     return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt))

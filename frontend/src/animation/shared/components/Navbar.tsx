@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { Logo } from '../../../shared/bloodmatcher/components/BloodmatcherLogo'
+import { Logo, LogoMark } from '../../../shared/bloodmatcher/components/BloodmatcherLogo'
 import { Link } from '../nav/Nav'
 import { buttonClass } from './buttonStyles'
 
@@ -28,7 +28,7 @@ export function Navbar(props: Props) {
           className="flex shrink-0 items-center gap-2 rounded-full font-display text-lg font-semibold focus-visible:outline-pink"
         >
           <span className="hidden min-[360px]:inline-flex"><Logo size={28} tone="dark" /></span>
-          <span className="min-[360px]:hidden"><LogoMark /></span>
+          <span className="min-[360px]:hidden"><LogoMark size={28} title="" monochrome="white" /></span>
         </Link>
 
         {props.variant === 'public' ? (
@@ -61,17 +61,5 @@ export function Navbar(props: Props) {
         )}
       </nav>
     </header>
-  )
-}
-
-function LogoMark() {
-  return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6" aria-hidden>
-      <path
-        d="M12 7 C10 3.5, 4 3, 3.5 8.5 C3.2 12.5, 7.5 16, 12 20 C16.5 16, 20.8 12.5, 20.5 8.5 C20 3, 14 3.5, 12 7 Z"
-        fill="#EE4450"
-      />
-      <path d="M12 1.5 V7" stroke="#F8C3CC" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
   )
 }
