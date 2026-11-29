@@ -14,6 +14,7 @@ import { clearSession, readSession, type Role } from '../shared/bloodmatcher/lib
 import { type BloodRequest } from '../shared/bloodmatcher/lib/hospitalApi'
 import { createPreview, live, type Verified, type Receipt } from './data'
 import { WorkspaceFilter } from './WorkspaceFilter'
+import { NotificationBell } from './NotificationBell'
 import './workspace.css'
 
 const routes = {
@@ -99,7 +100,11 @@ export function Workspace({ role, preview, path }: { role: Role; preview: boolea
         <span className="ws-role"><Activity size={16} aria-hidden="true" /> {role} workspace</span>
         {preview ? <nav aria-label="Preview roles" className="ws-preview"><span>Preview</span>
           {(['donor', 'hospital', 'admin'] as const).map((name) => <NavLink key={name} to={`/preview/${name}`}>{name}</NavLink>)}
-        </nav> : <span className="ws-account">{session?.email}</span>}
+        </nav> : null}
+        <span className="ws-top-right">
+          {!preview && <span className="ws-account">{session?.email}</span>}
+          {role === 'donor' && !access && <NotificationBell email={session?.email ?? 'preview'} base={base} load={props.data.donor.alerts} expired={expired} />}
+        </span>
       </header>
       <main id="workspace-content" ref={focus} tabIndex={-1} className="ws-main">
         <motion.div key={location.pathname} initial={reduced ? false : { opacity: 0, y: 7 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .2 }}>
