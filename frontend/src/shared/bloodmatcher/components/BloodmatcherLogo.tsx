@@ -40,7 +40,7 @@ export function LogoMark({ size = 64, title = 'Blood Matcher', className, invers
 type WordmarkProps = { tone?: 'light' | 'dark'; size?: number; className?: string; monochrome?: boolean; decorative?: boolean }
 export function Wordmark({ tone = 'light', size = 18, className, monochrome, decorative }: WordmarkProps) {
   const lettering = tone === 'dark' ? '#FFFFFF' : BRAND.ink
-  const accent = monochrome || tone === 'dark' ? lettering : '#BD000B'
+  const accent = monochrome ? lettering : tone === 'dark' ? BRAND.blush : '#BD000B'
   return <svg width={size * WORDMARK_WIDTH / WORDMARK_HEIGHT} height={size}
     viewBox={`0 0 ${WORDMARK_WIDTH} ${WORDMARK_HEIGHT}`} className={className}
     role={decorative ? undefined : 'img'} aria-label={decorative ? undefined : 'Blood Matcher'} aria-hidden={decorative || undefined} focusable="false">
@@ -53,7 +53,7 @@ type LogoProps = { tone?: 'light' | 'dark'; layout?: 'horizontal' | 'stacked'; s
 export function Logo({ tone = 'light', layout = 'horizontal', size = 40, className, monochrome }: LogoProps) {
   return (
     <span className={className} style={{ display: 'inline-flex', flexDirection: layout === 'stacked' ? 'column' : 'row', alignItems: 'center', gap: size * 0.2 }} role="img" aria-label="Blood Matcher">
-      <LogoMark size={size} title="" monochrome={tone === 'dark' ? 'white' : monochrome ? 'ink' : undefined} />
+      <LogoMark size={size} title="" inverse={tone === 'dark'} monochrome={monochrome ? tone === 'dark' ? 'white' : 'ink' : undefined} />
       <Wordmark tone={tone} monochrome={monochrome} size={size * (layout === 'stacked' ? 0.42 : 0.5)} decorative />
     </span>
   )

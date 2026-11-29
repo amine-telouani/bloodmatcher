@@ -1,6 +1,5 @@
 import { useRef } from 'react'
 import { MotionConfig, motion, useScroll, useSpring, useTransform } from 'framer-motion'
-import { ArrowRight } from 'lucide-react'
 
 import { NavProvider, Link, type AppPath } from '../shared/nav/Nav'
 import { Navbar } from '../shared/components/Navbar'
@@ -9,7 +8,7 @@ import { UrgencyBloodBag } from '../shared/components/UrgencyBloodBag'
 import { buttonClass } from '../shared/components/buttonStyles'
 import { useChoreography } from '../shared/hooks/useChoreography'
 import { SECTION_TONES, type SectionTone } from '../shared/tokens'
-import { Wordmark } from '../../shared/bloodmatcher/components/BloodmatcherLogo'
+import { Logo, LogoMark } from '../../shared/bloodmatcher/components/BloodmatcherLogo'
 
 import { HeroIllustration } from './components/HeroIllustration'
 import { GUIDE_ARRIVAL, ScrollGuide } from './components/ScrollGuide'
@@ -84,18 +83,11 @@ export default function Landing(props: Props) {
                     <div className="mt-8 flex flex-wrap items-center gap-3">
                       <Link to="/register" className={buttonClass('primary', 'lg')}>
                         Become a donor
-                        <ArrowRight className="h-4 w-4" aria-hidden />
                       </Link>
                       <Link to="/register?role=hospital" className={buttonClass('secondary', 'lg')}>
                         Register a hospital
                       </Link>
                     </div>
-                    <p className="mt-5 text-[15px] text-ink-soft">
-                      Donors and hospital staff with an account can{' '}
-                      <Link to="/login" className={buttonClass('quiet')}>
-                        sign in
-                      </Link>
-                    </p>
                   </Reveal>
                 </div>
 
@@ -167,10 +159,6 @@ export default function Landing(props: Props) {
                   <h2 id="how-title" className="max-w-2xl font-display text-4xl font-semibold leading-tight sm:text-5xl">
                     From a hospital's request to a confirmed donation
                   </h2>
-                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <Link to="/login" className={buttonClass('secondary', 'sm')}>Hospital sign-in</Link>
-                    <Link to="/register?role=hospital" className={buttonClass('quiet', 'sm')}>Register a hospital</Link>
-                  </div>
                 </Reveal>
                 <div className="mt-12 grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr]">
                   <ol className="relative">
@@ -244,57 +232,19 @@ export default function Landing(props: Props) {
 
             <NetworkMap />
 
-            {/* Closing CTA + footer */}
-            <section data-tone="pink" style={tone('pink')} aria-labelledby="cta-title" className="pt-20 sm:pt-28">
-              <div className="mx-auto max-w-6xl px-5 sm:px-8">
-                <Reveal className="grid items-center gap-8 md:grid-cols-[auto_1fr]">
-                  <CtaHeart />
-                  <div>
-                    <h2 id="cta-title" className="max-w-2xl font-display text-4xl font-semibold leading-tight sm:text-5xl">
-                      Be on the list when a match is needed near you.
-                    </h2>
-                    <p className="mt-4 max-w-xl text-lg leading-relaxed text-ink">
-                      Register once with your blood type and location. You'll only hear from us when a compatible request comes
-                      up nearby — and you can always say no.
-                    </p>
-                    <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                      <Link to="/register" className={buttonClass('primary', 'lg')}>
-                        Become a donor
-                        <ArrowRight className="h-4 w-4" aria-hidden />
-                      </Link>
-                      <p className="text-[15px] text-ink">
-                        Hospital staff?{' '}
-                        <Link to="/login" className={buttonClass('quiet')}>
-                          Sign in to post a request
-                        </Link>
-                      </p>
-                    </div>
-                  </div>
-                </Reveal>
-              </div>
-
-              <footer className="mx-auto mt-20 max-w-6xl px-5 pb-10 sm:px-8">
-                <div className="flex flex-col gap-5 border-t border-ink/20 pt-6 text-sm text-ink sm:flex-row sm:items-center sm:justify-between">
-                  <Link to="/" aria-label="BloodMatcher home"><Wordmark size={18} decorative /></Link>
-                  <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
-                    <a href="#how-it-works" className="hover:underline">
-                      How it works
-                    </a>
-                    <a href="#faq" className="hover:underline">
-                      FAQ
-                    </a>
-                    <Link to="/login" className="hover:underline">
-                      Sign in
-                    </Link>
-                    <Link to="/register" className="hover:underline">
-                      Register
-                    </Link>
-                  </nav>
-                </div>
-              </footer>
-            </section>
           </main>
-
+          <footer data-tone="blush" className="relative isolate overflow-hidden border-t border-red-deep/15 bg-blush">
+            <LogoMark size={420} title="" className="pointer-events-none absolute -bottom-32 -right-8 -z-10 h-auto w-[min(70vw,26rem)] opacity-10 sm:-bottom-48 sm:right-[20%]" />
+            <div className="mx-auto flex min-h-44 max-w-6xl flex-col justify-center gap-5 px-5 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-8">
+              <Link to="/" aria-label="BloodMatcher home" className="inline-flex min-h-11 w-fit items-center rounded-lg">
+                <Logo size={44} />
+              </Link>
+              <nav aria-label="Footer" className="flex flex-wrap gap-x-5 text-sm font-medium text-ink">
+                <a href="#how-it-works" className="inline-flex min-h-11 items-center rounded-md hover:underline">How it works</a>
+                <a href="#faq" className="inline-flex min-h-11 items-center rounded-md hover:underline">FAQ</a>
+              </nav>
+            </div>
+          </footer>
         </motion.div>
       </NavProvider>
     </MotionConfig>
@@ -349,19 +299,3 @@ const STEPS = [
     body: "Staff record the donation once it's complete. That date starts the donor's 90-day waiting period in the app.",
   },
 ]
-
-function CtaHeart() {
-  return (
-    <svg viewBox="0 0 120 120" className="h-24 w-24 sm:h-28 sm:w-28" aria-hidden>
-      <path
-        d="M60 38 C52 22, 26 20, 20 42 C15 62, 36 80, 60 100 C84 80, 105 62, 100 42 C94 20, 68 22, 60 38 Z"
-        fill="#F9D9DC"
-        stroke="#D32F3C"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-      <path d="M60 10 V38" stroke="#D32F3C" strokeWidth="3" strokeLinecap="round" />
-      <path d="M60 58 v18 M51 67 h18" stroke="#D32F3C" strokeWidth="3.5" strokeLinecap="round" />
-    </svg>
-  )
-}

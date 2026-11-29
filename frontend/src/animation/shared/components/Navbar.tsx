@@ -28,7 +28,7 @@ export function Navbar(props: Props) {
           className="flex shrink-0 items-center gap-2 rounded-full font-display text-lg font-semibold focus-visible:outline-pink"
         >
           <span className="hidden min-[360px]:inline-flex"><Logo size={28} tone="dark" /></span>
-          <span className="min-[360px]:hidden"><LogoMark size={28} title="" monochrome="white" /></span>
+          <span className="min-[360px]:hidden"><LogoMark size={28} title="" inverse /></span>
         </Link>
 
         {props.variant === 'public' ? (
@@ -46,15 +46,9 @@ export function Navbar(props: Props) {
                 </a>
               </li>
             </ul>
-            <div className="flex items-center gap-1">
-              <Link to="/login" className={buttonClass('onDark', 'sm', 'focus-visible:outline-pink')}>
-                Sign in
-              </Link>
-              <Link to="/register" className={buttonClass('primary', 'sm', 'focus-visible:outline-pink')}>
-                <span className="sm:hidden">Join</span>
-                <span className="hidden sm:inline">Become a donor</span>
-              </Link>
-            </div>
+            <Link to="/login" className={buttonClass('onDark', 'md', 'shrink-0 bg-white/10 focus-visible:outline-pink')}>
+              Sign in
+            </Link>
           </>
         ) : (
           <span className="rounded-full bg-white/10 px-3 py-1.5 text-sm font-medium text-cream">{props.roleLabel}</span>
