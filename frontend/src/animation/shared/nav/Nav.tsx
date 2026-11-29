@@ -5,7 +5,7 @@ import React, { createContext, forwardRef, useContext } from 'react'
  * When imported into BloodMatcher, swap these imports for the existing NavProvider/Link —
  * the props (`to`, children, className) are the same, and the routes are unchanged.
  */
-export type AppPath = '/' | '/login' | '/register' | '/donor' | '/hospital' | '/admin'
+export type AppPath = '/' | '/login' | '/register' | '/register?role=hospital' | '/donor' | '/hospital' | '/admin'
 
 type Navigate = (to: AppPath) => void
 

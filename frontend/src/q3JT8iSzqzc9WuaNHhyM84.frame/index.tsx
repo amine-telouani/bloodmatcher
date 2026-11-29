@@ -38,9 +38,11 @@ const EMPTY: Values = {
   longitude: '',
 }
 
-function RegisterPage() {
+type RegistrationRole = Extract<Role, 'donor' | 'hospital'>
+
+function RegisterPage({ initialRole }: { initialRole: RegistrationRole }) {
   const navigate = useNavigate()
-  const [role, setRole] = useState<Role>('donor')
+  const [role, setRole] = useState<RegistrationRole>(initialRole)
   const [values, setValues] = useState<Values>(EMPTY)
   const [touched, setTouched] = useState<Touched>({})
   const [submitted, setSubmitted] = useState(false)
@@ -572,13 +574,13 @@ async function register(role: Role, v: Values): Promise<RegisterResult> {
 
 /* ---------- frame ---------- */
 
-type Props = Partial<typeof args> & { onNavigate?: (path: string) => void }
+type Props = Partial<typeof args> & { onNavigate?: (path: string) => void; initialRole?: RegistrationRole }
 
 export default function Register(props: Props) {
-  const { onNavigate, ...rest } = { ...args, ...props }
+  const { onNavigate, initialRole = 'donor', ...rest } = { ...args, ...props }
   return (
     <NavProvider onNavigate={onNavigate} params={rest as Record<string, string>}>
-      <RegisterPage />
+      <RegisterPage initialRole={initialRole} />
     </NavProvider>
   )
 }

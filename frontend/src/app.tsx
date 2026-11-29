@@ -27,7 +27,10 @@ function App() {
   const go = (destination: string) => { navigate(destination); window.scrollTo(0, 0) }
   if (path === '/' || path === '/design-preview' || path === '/states') return <Home onNavigate={go} />
   if (path === '/login' || path === '/forgot-password' || path === '/reset-password') return <Login onNavigate={go} />
-  if (path === '/register') return <Register onNavigate={go} />
+  if (path === '/register') {
+    const initialRole = new URLSearchParams(search).get('role') === 'hospital' ? 'hospital' : 'donor'
+    return <Register key={initialRole} initialRole={initialRole} onNavigate={go} />
+  }
   return <NotFound onNavigate={go} />
 }
 

@@ -86,14 +86,14 @@ export default function Landing(props: Props) {
                         Become a donor
                         <ArrowRight className="h-4 w-4" aria-hidden />
                       </Link>
-                      <a href="#how-it-works" className={buttonClass('secondary', 'lg')}>
-                        For hospitals
-                      </a>
+                      <Link to="/register?role=hospital" className={buttonClass('secondary', 'lg')}>
+                        Register a hospital
+                      </Link>
                     </div>
                     <p className="mt-5 text-[15px] text-ink-soft">
-                      Already registered?{' '}
+                      Donors and hospital staff with an account can{' '}
                       <Link to="/login" className={buttonClass('quiet')}>
-                        Sign in
+                        sign in
                       </Link>
                     </p>
                   </Reveal>
@@ -167,6 +167,10 @@ export default function Landing(props: Props) {
                   <h2 id="how-title" className="max-w-2xl font-display text-4xl font-semibold leading-tight sm:text-5xl">
                     From a hospital's request to a confirmed donation
                   </h2>
+                  <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <Link to="/login" className={buttonClass('secondary', 'sm')}>Hospital sign-in</Link>
+                    <Link to="/register?role=hospital" className={buttonClass('quiet', 'sm')}>Register a hospital</Link>
+                  </div>
                 </Reveal>
                 <div className="mt-12 grid items-center gap-14 lg:grid-cols-[1.1fr_0.9fr]">
                   <ol className="relative">
@@ -327,7 +331,7 @@ const STEPS = [
   {
     actor: 'Hospital',
     title: 'Posts a request',
-    body: 'Staff enter the blood type, units needed, urgency and a deadline.',
+    body: 'Staff enter the blood type, units needed and urgency. BloodMatcher sets the deadline from the urgency level.',
   },
   {
     actor: 'BloodMatcher',
