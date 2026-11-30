@@ -13,9 +13,11 @@ export const ENDPOINTS = {
   responseAccept: (id: string | number) => `/api/responses/${id}/accept`,
   responseDecline: (id: string | number) => `/api/responses/${id}/decline`,
   responseDonated: (id: string | number) => `/api/responses/${id}/donated`,
+  responseAccepted: '/api/responses/accepted',
   requestCreate: '/api/requests', // POST
   requestById: (id: string | number) => `/api/requests/${id}`, // GET
   requestCancel: (id: string | number) => `/api/requests/${id}/cancel`, // POST
+  adminPendingHospitals: '/api/admin/hospitals/pending',
   adminVerify: (id: string | number) => `/api/admin/hospitals/${id}/verify`, // PUT
   adminStats: '/api/admin/stats', // GET
 

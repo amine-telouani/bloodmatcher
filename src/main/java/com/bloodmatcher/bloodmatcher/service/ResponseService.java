@@ -1,5 +1,6 @@
 package com.bloodmatcher.bloodmatcher.service;
 
+import com.bloodmatcher.bloodmatcher.dto.AcceptedDonationResponse;
 import com.bloodmatcher.bloodmatcher.entity.DonorResponse;
 import com.bloodmatcher.bloodmatcher.enums.ResponseStatus;
 import com.bloodmatcher.bloodmatcher.repository.DonorResponseRepository;
@@ -11,12 +12,22 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class ResponseService {
 
     private final DonorResponseRepository donorResponseRepository;
+
+    @Transactional(readOnly = true)
+    public List<AcceptedDonationResponse> getAcceptedDonations(String hospitalEmail) {
+        return donorResponseRepository.findByRequestHospitalUserEmailAndStatusOrderByRespondedAtDesc(
+                hospitalEmail, ResponseStatus.ACCEPTED).stream()
+                .map(response -> new AcceptedDonationResponse(response.getId(), response.getRequest().getId(),
+                        response.getDonor().getFullName(), response.getRequest().getBloodType()))
+                .toList();
+    }
 
     @Transactional
     public DonorResponse accept(Long id, String email) {

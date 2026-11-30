@@ -1,18 +1,22 @@
 import { ApiError, apiFetch, ENDPOINTS } from '../shared/bloodmatcher/lib/api'
 import { donorApi, type DonorAlert, type DonorProfile } from '../shared/bloodmatcher/lib/donorApi'
+import type { BloodType } from '../shared/bloodmatcher/lib/blood'
 import { hospitalApi, getRequest, type BloodRequest, type NewRequest } from '../shared/bloodmatcher/lib/hospitalApi'
 
 export type Stats = Record<'totalDonors' | 'totalHospitals' | 'verifiedHospitals' | 'totalRequests' | 'openRequests' | 'fulfilledRequests' | 'totalDonations', number>
 export type Verified = { id: number; name: string; city: string; verified: boolean }
 export type Receipt = { id: number; requestId: number; status: string }
+type AcceptedDonation = { id: number; requestId: number; donorName: string; bloodType: BloodType }
 
 export const live = {
   donor: donorApi,
   hospital: hospitalApi,
   request: getRequest,
   stats: () => apiFetch<Stats>(ENDPOINTS.adminStats),
-  verify: (id: string) => apiFetch<Verified>(ENDPOINTS.adminVerify(id), { method: 'PUT' }),
-  donate: (id: string) => apiFetch<Receipt>(ENDPOINTS.responseDonated(id), { method: 'POST' }),
+  pendingHospitals: () => apiFetch<Verified[]>(ENDPOINTS.adminPendingHospitals),
+  acceptedDonations: () => apiFetch<AcceptedDonation[]>(ENDPOINTS.responseAccepted),
+  verify: (id: number) => apiFetch<Verified>(ENDPOINTS.adminVerify(id), { method: 'PUT' }),
+  donate: (id: number) => apiFetch<Receipt>(ENDPOINTS.responseDonated(id), { method: 'POST' }),
 }
 
 export function createPreview(): typeof live {
@@ -21,14 +25,18 @@ export function createPreview(): typeof live {
     id: '1', fullName: 'Nadia Benali', email: 'nadia@example.test', bloodType: 'A_POS',
     latitude: 33.59, longitude: -7.62, phone: '0600000000', city: '', available: true, lastDonationAt: null,
   }
-  let donationConfirmed = false
+  let confirmedDonations = 0
   let verified = false
+  const pendingHospital: Verified = { id: 2, name: 'Anfa Hospital', city: 'Casablanca', verified: false }
   const example: BloodRequest = {
     id: '101', bloodType: 'A_POS', units: 2, urgency: 'CRITICAL', status: 'OPEN',
     createdAt: new Date().toISOString(), deadline: deadline(), currentRadiusKm: 5,
     notes: '', matchedCount: 0, acceptedCount: 0,
   }
   let requests = [example]
+  let acceptedDonations: AcceptedDonation[] = [
+    { id: 701, requestId: Number(example.id), donorName: 'Omar El Idrissi', bloodType: example.bloodType },
+  ]
   let alerts: DonorAlert[] = [{
     requestId: '101', responseId: 501, hospitalName: 'Casablanca Central Hospital', hospitalCity: 'Casablanca',
     bloodType: 'A_POS', units: 2, urgency: 'CRITICAL', status: 'OPEN', response: 'PENDING', deadline: example.deadline,
@@ -51,6 +59,9 @@ export function createPreview(): typeof live {
         const alert = alerts.find((item) => item.requestId === id)
         if (!alert) throw new ApiError(404, 'This alert is no longer available.')
         alerts = alerts.filter((item) => item.requestId !== id)
+        if (response === 'ACCEPTED' && alert.responseId != null && requests.some((item) => item.id === id)) {
+          acceptedDonations = [{ id: alert.responseId, requestId: Number(id), donorName: profile.fullName, bloodType: alert.bloodType }, ...acceptedDonations]
+        }
         return { ...alert, response }
       },
     },
@@ -76,18 +87,22 @@ export function createPreview(): typeof live {
     stats: async () => ({
       totalDonors: 15, totalHospitals: 2, verifiedHospitals: verified ? 2 : 1,
       totalRequests: requests.length, openRequests: requests.filter((item) => item.status === 'OPEN').length,
-      fulfilledRequests: 0, totalDonations: donationConfirmed ? 1 : 0,
+      fulfilledRequests: 0, totalDonations: confirmedDonations,
     }),
+    pendingHospitals: async () => verified ? [] : [pendingHospital],
+    acceptedDonations: async () => acceptedDonations,
     verify: async (id) => {
-      if (id !== '1' && id !== '2') throw new ApiError(404, 'Hospital not found.')
-      if (id === '2') verified = true
-      return { id: Number(id), name: id === '1' ? 'Casablanca Central Hospital' : 'Anfa Hospital', city: 'Casablanca', verified: true }
+      if (id !== pendingHospital.id) throw new ApiError(404, 'Hospital not found.')
+      verified = true
+      return { ...pendingHospital, verified: true }
     },
     donate: async (id) => {
-      if (id !== '701') throw new ApiError(404, 'Response not found.')
-      if (donationConfirmed) throw new ApiError(409, 'This donation was already confirmed.')
-      donationConfirmed = true
-      return { id: 701, requestId: 101, status: 'DONATED' }
+      const donation = acceptedDonations.find((item) => item.id === id)
+      if (!donation) throw new ApiError(409, 'This donation is no longer awaiting confirmation.')
+      acceptedDonations = acceptedDonations.filter((item) => item.id !== id)
+      confirmedDonations += 1
+      if (donation.donorName === profile.fullName) profile = { ...profile, lastDonationAt: new Date().toISOString().slice(0, 10) }
+      return { id, requestId: donation.requestId, status: 'DONATED' }
     },
   }
 }

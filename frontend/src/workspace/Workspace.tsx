@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Activity, CalendarClock, ClipboardList, Droplet, HeartPulse, House, LogOut, Plus, ShieldCheck, UserRound } from 'lucide-react'
@@ -12,7 +12,7 @@ import { ApiError } from '../shared/bloodmatcher/lib/api'
 import { bloodLabel, STATUS_LABEL, URGENCY_LABEL } from '../shared/bloodmatcher/lib/blood'
 import { clearSession, readSession, type Role } from '../shared/bloodmatcher/lib/session'
 import { type BloodRequest } from '../shared/bloodmatcher/lib/hospitalApi'
-import { createPreview, live, type Verified, type Receipt } from './data'
+import { createPreview, live } from './data'
 import { WorkspaceFilter } from './WorkspaceFilter'
 import './workspace.css'
 
@@ -189,7 +189,7 @@ function Hospital(props: AreaProps) {
   const { page, id, base, data, expired } = props
   const go = useNavigate()
   if (page === 'new') return <div className="ws-card ws-form"><RequestForm api={data.hospital} onAuthFailed={expired} onCreated={(request) => go(`${base}/requests/${request.id}`)} onCancel={() => go(`${base}/requests`)} /></div>
-  if (page === 'confirm') return <KnownId kind="donate" {...props} />
+  if (page === 'confirm') return <HospitalDonations {...props} />
   if (id) return <HospitalDetail {...props} />
   return page === 'requests' ? <HospitalList {...props} /> : <HospitalOverview {...props} />
 }
@@ -287,7 +287,29 @@ function HospitalDetail({ id, base, data, expired }: AreaProps) {
     </div><UrgencyBloodBag urgency={request.urgency} size="lg" emphasize /></section>
     <section className="ws-card ws-radius"><h2>Search radius</h2><p>{request.currentRadiusKm != null ? `Last reported radius: ${request.currentRadiusKm} km` : 'Radius unavailable'}</p>
       <ol aria-label="Search radius steps">{[5,15,30,60].map((step) => <motion.li key={step} aria-current={step === request.currentRadiusKm ? 'step' : undefined} animate={{ opacity: request.currentRadiusKm != null && step <= request.currentRadiusKm ? 1 : .64 }} transition={{ duration: reduced ? 0 : .22 }}>{step} km</motion.li>)}</ol>
-    </section></>}</Result></>
+    </section>
+    <HospitalDonations id={id} data={data} expired={expired} />
+    </>}</Result></>
+}
+
+function HospitalDonations({ id, data, expired }: Pick<AreaProps, 'id' | 'data' | 'expired'>) {
+  return <PendingActions
+    readKey={`donations:${id}`}
+    read={async () => (await data.acceptedDonations())
+      .filter((donation) => !id || String(donation.requestId) === id)
+      .map((donation) => ({
+        id: donation.id,
+        name: donation.donorName,
+        detail: `${bloodLabel(donation.bloodType)} request #${donation.requestId}`,
+      }))}
+    title="Accepted donors"
+    empty="No accepted donations are awaiting confirmation."
+    label="Confirm donation"
+    confirm={(row) => `Confirm that ${row.name} completed the donation for ${row.detail}?`}
+    success={(row) => `Donation confirmed for ${row.name}.`}
+    act={data.donate}
+    expired={expired}
+  />
 }
 
 const statsLabels = {
@@ -296,7 +318,20 @@ const statsLabels = {
 } as const
 
 function Admin(props: AreaProps) {
-  if (props.page === 'verify') return <KnownId kind="verify" {...props} />
+  if (props.page === 'verify') {
+    const { data, expired } = props
+    return <PendingActions
+      readKey="pending-hospitals"
+      read={async () => (await data.pendingHospitals()).map(({ id, name, city }) => ({ id, name, detail: city }))}
+      title="Pending hospitals"
+      empty="No hospitals are awaiting verification."
+      label="Verify"
+      confirm={(row) => `Verify ${row.name}?`}
+      success={(row) => `${row.name} is verified.`}
+      act={data.verify}
+      expired={expired}
+    />
+  }
   return <AdminOverview {...props} />
 }
 
@@ -318,33 +353,43 @@ function AdminOverview({ data, expired, base }: AreaProps) {
   </>
 }
 
-function KnownId({ kind, data, base, preview, expired }: AreaProps & { kind: 'donate' | 'verify' }) {
-  const [value, setValue] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<Verified | Receipt>()
+type PendingRow = { id: number; name: string; detail: string }
+
+function PendingActions({ readKey, read, title, empty, label, confirm, success, act, expired }: {
+  readKey: string
+  read: () => Promise<PendingRow[]>
+  title: string
+  empty: string
+  label: string
+  confirm: (row: PendingRow) => string
+  success: (row: PendingRow) => string
+  act: (id: number) => Promise<unknown>
+  expired: AreaProps['expired']
+}) {
+  const list = useRead(read, readKey, expired)
+  const [pending, setPending] = useState<number>()
+  const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
-  const verify = kind === 'verify'
-  const label = verify ? 'Hospital ID' : 'Response ID'
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    const id = value.trim()
-    if (busy || !validId(id) || !window.confirm(verify ? `Verify hospital #${id}?` : `Confirm completed donation for response #${id}?`)) return
-    setBusy(true)
-    setResult(undefined)
+  async function submit(row: PendingRow) {
+    if (pending !== undefined || !window.confirm(confirm(row))) return
+    setPending(row.id)
+    setFeedback('')
     setError('')
-    try { setResult(await (verify ? data.verify(id) : data.donate(id))) }
-    catch (err) { if (!expired(err)) setError(message(err)) }
-    finally { setBusy(false) }
+    try {
+      await act(row.id)
+      list.setValue((rows) => rows?.filter((item) => item.id !== row.id))
+      setFeedback(success(row))
+    } catch (err) {
+      if (!expired(err)) setError(message(err))
+    } finally { setPending(undefined) }
   }
-  return <><form className="ws-card ws-form" onSubmit={submit}>
-    <p>{verify ? 'Enter the known ID of the hospital you have reviewed.' : 'Enter the ID of an accepted response for a donation that has taken place. Use the response ID from the acceptance, not the request ID.'}</p>
-    {preview && <p className="ws-notice">Preview ID: {verify ? '2' : '701'}</p>}
-    <label>{label}<input required pattern="[1-9][0-9]{0,18}" inputMode="numeric" value={value} onChange={(e) => setValue(e.target.value)} disabled={busy} /></label>
-    <button className="ws-primary" disabled={busy}>{busy ? 'Saving…' : verify ? 'Verify hospital' : 'Confirm donation'}</button>
+  return <section>
+    <div className="ws-toolbar"><h2>{title}</h2><button className="ws-secondary" disabled={list.busy || pending !== undefined} onClick={list.refresh}>Refresh</button></div>
+    {feedback && <p role="status" className="ws-notice">{feedback}</p>}
     {error && <p role="alert" className="ws-error">{error}</p>}
-  </form>
-  {result && <section className="ws-card" role="status"><h2>{'verified' in result ? result.verified ? 'Hospital verified' : 'Hospital not verified' : `Response status: ${result.status}`}</h2>
-    <p>{'verified' in result ? `${result.name} · ${result.city} · #${result.id}` : `Response #${result.id} · Request #${result.requestId}`}</p>
-    <Link className="ws-back" to={'verified' in result ? base : `${base}/requests/${result.requestId}`}>{'verified' in result ? 'View updated statistics' : 'View request'}</Link></section>}
-  </>
+    <Result state={list}>{list.value?.length ? <ul className="ws-list">{list.value.map((row) => <li key={row.id} className="ws-action-row">
+      <span><strong>{row.name}</strong><small>{row.detail}</small></span>
+      <button className="ws-primary" disabled={pending !== undefined} onClick={() => submit(row)}>{pending === row.id ? 'Saving…' : label}</button>
+    </li>)}</ul> : <p className="ws-card ws-state">{empty}</p>}</Result>
+  </section>
 }

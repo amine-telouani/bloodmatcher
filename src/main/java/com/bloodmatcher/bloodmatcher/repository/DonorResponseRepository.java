@@ -1,6 +1,7 @@
 package com.bloodmatcher.bloodmatcher.repository;
 
 import com.bloodmatcher.bloodmatcher.entity.DonorResponse;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -17,6 +18,10 @@ public interface DonorResponseRepository extends JpaRepository<DonorResponse, Lo
     List<DonorResponse> findByDonorUserEmailAndStatus(String email, ResponseStatus status);
 
     List<DonorResponse> findByRequestIdAndStatus(Long requestId, ResponseStatus status);
+
+    @EntityGraph(attributePaths = {"donor", "request"})
+    List<DonorResponse> findByRequestHospitalUserEmailAndStatusOrderByRespondedAtDesc(
+            String hospitalEmail, ResponseStatus status);
 
     long countByRequestIdAndStatusIn(Long requestId, Collection<ResponseStatus> statuses);
 

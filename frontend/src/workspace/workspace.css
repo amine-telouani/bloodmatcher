@@ -133,6 +133,8 @@
 .ws-list a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 13px; color: inherit; text-decoration: none; }
 .ws-list a:hover { background: #ffebe9; border-radius: 12px; }
 .ws-list small { display: block; color: #624e51; overflow-wrap: anywhere; font-size: .88rem; }
+.ws-list .ws-action-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding: 13px; }
+.ws-action-row strong { overflow-wrap: anywhere; }
 .ws-type { display: grid; place-items: center; width: 44px; height: 44px; background: #f9d9dc; color: #82182c; border-radius: 12px; font-weight: 800; }
 .ws-tag { display: inline-block; width: fit-content; background: #f0e4e2; padding: 3px 10px; border-radius: 20px; font-size: .86rem; font-weight: 700; }
 .ws-critical { background: #a71e35; color: white; }
