@@ -2,6 +2,7 @@ package com.bloodmatcher.bloodmatcher.service;
 
 
 import com.bloodmatcher.bloodmatcher.dto.CreateRequestRequest;
+import com.bloodmatcher.bloodmatcher.dto.RequestResponse;
 import com.bloodmatcher.bloodmatcher.entity.BloodRequest;
 import com.bloodmatcher.bloodmatcher.entity.Hospital;
 import com.bloodmatcher.bloodmatcher.enums.BloodType;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -68,6 +70,13 @@ public class RequestService {
         matchingService.notifyDonors(saved);
         return saved;
 
+    }
+
+    @Transactional(readOnly = true)
+    public List<RequestResponse> listForHospital(String email) {
+        return bloodRequestRepository.findByHospitalUserEmailOrderByCreatedAtDescIdDesc(email).stream()
+                .map(RequestResponse::from)
+                .toList();
     }
 
     @Transactional(readOnly = true)

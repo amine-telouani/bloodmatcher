@@ -25,7 +25,8 @@ public class ResponseService {
         return donorResponseRepository.findByRequestHospitalUserEmailAndStatusOrderByRespondedAtDesc(
                 hospitalEmail, ResponseStatus.ACCEPTED).stream()
                 .map(response -> new AcceptedDonationResponse(response.getId(), response.getRequest().getId(),
-                        response.getDonor().getFullName(), response.getRequest().getBloodType()))
+                        response.getDonor().getFullName(), response.getRequest().getBloodType(),
+                        response.getRequest().getCreatedAt()))
                 .toList();
     }
 

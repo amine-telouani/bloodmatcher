@@ -213,20 +213,19 @@ function HospitalOverview({ base, data, expired }: AreaProps) {
       </div>
       <div className="ws-orbit" aria-hidden="true"><HeartPulse size={50} strokeWidth={1.5} /></div>
     </section>
-    <div className="ws-section-head"><h2>Request activity</h2><Link className="ws-back" to={`${base}/requests`}>View all saved requests</Link></div>
+    <div className="ws-section-head"><h2>Request activity</h2><Link className="ws-back" to={`${base}/requests`}>View all requests</Link></div>
     <Result state={list}>
       <div className="ws-grid ws-overview-stats">
         <section className="ws-card">
           <Activity size={23} aria-hidden="true" />
           <h3>Open requests</h3>
           <strong>{open.length}</strong>
-          <p>Saved in this browser</p>
         </section>
         <section className="ws-card">
           <CalendarClock size={23} aria-hidden="true" />
           <h3>Next deadline</h3>
-          {upcoming ? <><strong className="ws-deadline">{date(upcoming.deadline)}</strong><p><Link className="ws-back" to={`${base}/requests/${upcoming.id}`}>{bloodLabel(upcoming.bloodType)} · Request #{upcoming.id}</Link></p></>
-            : <p>No deadline for open requests saved here.</p>}
+          {upcoming ? <><strong className="ws-deadline">{date(upcoming.deadline)}</strong><p><Link className="ws-back" to={`${base}/requests/${upcoming.id}`}>{bloodLabel(upcoming.bloodType)} request · {URGENCY_LABEL[upcoming.urgency]}</Link></p></>
+            : <p>No upcoming deadline.</p>}
         </section>
       </div>
     </Result>
@@ -236,7 +235,7 @@ function HospitalOverview({ base, data, expired }: AreaProps) {
 function RequestRow({ request, to }: { request: BloodRequest; to: string }) {
   return <li><Link to={to}>
     <span className="ws-type">{bloodLabel(request.bloodType)}</span>
-    <span><strong>Request #{request.id}</strong><small>{request.units} {request.units === 1 ? 'unit' : 'units'} · {URGENCY_LABEL[request.urgency]} · {date(request.createdAt)}</small></span>
+    <span><strong>{request.units} {request.units === 1 ? 'unit' : 'units'} requested</strong><small>{URGENCY_LABEL[request.urgency]} · {date(request.createdAt)}</small></span>
     <span className={`ws-tag ws-status-${request.status.toLowerCase()}`}>{STATUS_LABEL[request.status]}</span>
   </Link></li>
 }
@@ -245,23 +244,18 @@ function HospitalList({ base, data, expired }: AreaProps) {
   const go = useNavigate()
   const location = useLocation()
   const list = useRead(data.hospital.requests, 'requests', expired)
-  const [lookup, setLookup] = useState('')
   const status = new URLSearchParams(location.search).get('status') ?? ''
   const items = (list.value ?? []).filter((request) => !status || request.status === status)
   const requests = `${base}/requests`
   return <>
-    <form className="ws-card ws-inline" onSubmit={(e) => { e.preventDefault(); if (validId(lookup.trim())) go(`${requests}/${lookup.trim()}${location.search}`) }}>
-      <label>Request ID <input inputMode="numeric" pattern="[1-9][0-9]{0,18}" value={lookup} onChange={(e) => setLookup(e.target.value)} required /></label>
-      <button className="ws-secondary">Open request</button>
-    </form>
-    <div className="ws-section-head"><h2>Requests saved in this browser</h2><Link className="ws-primary" to={`${base}/new`}>New request</Link></div>
+    <div className="ws-section-head"><h2>Your hospital’s requests</h2><Link className="ws-primary" to={`${base}/new`}>New request</Link></div>
     <div className="ws-toolbar"><WorkspaceFilter label="Status" value={status}
       options={ [['', 'All statuses'], ...Object.entries(STATUS_LABEL)] }
       onChange={(value) => go(value ? `${requests}?status=${value}` : requests, { replace: true })} />
       <button className="ws-secondary" disabled={list.busy} onClick={list.refresh}>Refresh</button>
     </div>
     <Result state={list}>{items.length ? <ul className="ws-list">{items.map((request) => <RequestRow key={request.id} request={request} to={`${requests}/${request.id}${location.search}`} />)}</ul>
-      : <Empty title={status ? 'No requests match this status' : 'No saved requests'}>Create a request or look one up by ID.</Empty>}</Result>
+      : <Empty title={status ? 'No requests match this status' : 'No requests yet'}>{status ? 'Choose another status to see more requests.' : 'Create a request to start matching donors.'}</Empty>}</Result>
   </>
 }
 
@@ -274,7 +268,7 @@ function HospitalDetail({ id, base, data, expired }: AreaProps) {
   const reduced = useReducedMotion()
   const request = item.value
   async function cancel() {
-    if (sending || !window.confirm(`Cancel request #${id}?`)) return
+    if (sending || !request || !window.confirm(`Cancel this ${bloodLabel(request.bloodType)} request?`)) return
     setSending(true)
     setError('')
     try {
@@ -285,8 +279,8 @@ function HospitalDetail({ id, base, data, expired }: AreaProps) {
     } finally { setSending(false) }
   }
   return <><Link className="ws-back" to={`${base}/requests${location.search}`}>Back to requests</Link><Result state={item} keepVisible={Boolean(request)}>{request && <>
-    <section className="ws-card ws-feature"><div><span className="ws-tag">{STATUS_LABEL[request.status]}</span><h2>{bloodLabel(request.bloodType)} request #{request.id}</h2>
-      <p>{request.units} {request.units === 1 ? 'unit' : 'units'} requested</p><p>Deadline <strong>{date(request.deadline)}</strong></p>
+    <section className="ws-card ws-feature"><div><span className="ws-tag">{STATUS_LABEL[request.status]}</span><h2>{bloodLabel(request.bloodType)} request</h2>
+      <p>{request.units} {request.units === 1 ? 'unit' : 'units'} requested · Created {date(request.createdAt)}</p><p>Deadline <strong>{date(request.deadline)}</strong></p>
       <div className="ws-actions"><button className="ws-secondary" disabled={sending || item.busy} onClick={item.refresh}>{item.busy ? 'Refreshing…' : 'Refresh request'}</button>{request.status === 'OPEN' && <button className="ws-danger" disabled={sending || item.busy} onClick={cancel}>{sending ? 'Canceling…' : 'Cancel request'}</button>}</div>
       {feedback && <p role="status">{feedback}</p>}{error && <p role="alert" className="ws-error">{error}</p>}
     </div><UrgencyBloodBag urgency={request.urgency} size="lg" emphasize /></section>
@@ -305,12 +299,12 @@ function HospitalDonations({ id, data, expired }: Pick<AreaProps, 'id' | 'data' 
       .map((donation) => ({
         id: donation.id,
         name: donation.donorName,
-        detail: `${bloodLabel(donation.bloodType)} request #${donation.requestId}`,
+        detail: `${bloodLabel(donation.bloodType)} request${donation.requestCreatedAt ? ` · ${date(donation.requestCreatedAt)}` : ''}`,
       }))}
     title="Accepted donors"
     empty="No accepted donations are awaiting confirmation."
     label="Confirm donation"
-    confirm={(row) => `Confirm that ${row.name} completed the donation for ${row.detail}?`}
+    confirm={(row) => `Confirm that ${row.name} completed this donation?`}
     success={(row) => `Donation confirmed for ${row.name}.`}
     act={data.donate}
     expired={expired}

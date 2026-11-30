@@ -12,6 +12,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 
 @RestController
 @RequestMapping("/api/requests")
@@ -19,6 +21,12 @@ import org.springframework.web.bind.annotation.*;
 public class RequestController {
 
     private final RequestService requestService;
+
+    @GetMapping
+    @PreAuthorize("hasRole('HOSPITAL')")
+    public List<RequestResponse> list(Authentication authentication) {
+        return requestService.listForHospital(authentication.getName());
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('HOSPITAL')")

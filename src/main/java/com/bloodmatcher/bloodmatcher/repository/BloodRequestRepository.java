@@ -13,6 +13,8 @@ import java.util.Optional;
 
 public interface BloodRequestRepository extends JpaRepository<BloodRequest, Long> {
 
+    List<BloodRequest> findByHospitalUserEmailOrderByCreatedAtDescIdDesc(String email);
+
     @Query("SELECT r.id FROM BloodRequest r WHERE r.status = :status")
     List<Long> findIdsByStatus(@Param("status") RequestStatus status);
 

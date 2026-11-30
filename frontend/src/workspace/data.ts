@@ -6,7 +6,7 @@ import { hospitalApi, getRequest, type BloodRequest, type NewRequest } from '../
 export type Stats = Record<'totalDonors' | 'totalHospitals' | 'verifiedHospitals' | 'totalRequests' | 'openRequests' | 'fulfilledRequests' | 'totalDonations', number>
 export type Verified = { id: number; name: string; city: string; verified: boolean }
 export type Receipt = { id: number; requestId: number; status: string }
-type AcceptedDonation = { id: number; requestId: number; donorName: string; bloodType: BloodType }
+type AcceptedDonation = { id: number; requestId: number; donorName: string; bloodType: BloodType; requestCreatedAt?: string }
 
 export const live = {
   donor: donorApi,
@@ -35,7 +35,7 @@ export function createPreview(): typeof live {
   }
   let requests = [example]
   let acceptedDonations: AcceptedDonation[] = [
-    { id: 701, requestId: Number(example.id), donorName: 'Omar El Idrissi', bloodType: example.bloodType },
+    { id: 701, requestId: Number(example.id), donorName: 'Omar El Idrissi', bloodType: example.bloodType, requestCreatedAt: example.createdAt },
   ]
   let alerts: DonorAlert[] = [{
     requestId: '101', responseId: 501, hospitalName: 'Casablanca Central Hospital', hospitalCity: 'Casablanca',
@@ -59,8 +59,10 @@ export function createPreview(): typeof live {
         const alert = alerts.find((item) => item.requestId === id)
         if (!alert) throw new ApiError(404, 'This alert is no longer available.')
         alerts = alerts.filter((item) => item.requestId !== id)
-        if (response === 'ACCEPTED' && alert.responseId != null && requests.some((item) => item.id === id)) {
-          acceptedDonations = [{ id: alert.responseId, requestId: Number(id), donorName: profile.fullName, bloodType: alert.bloodType }, ...acceptedDonations]
+        const relatedRequest = requests.find((item) => item.id === id)
+        if (response === 'ACCEPTED' && alert.responseId != null && relatedRequest) {
+          acceptedDonations = [{ id: alert.responseId, requestId: Number(id), donorName: profile.fullName,
+            bloodType: alert.bloodType, requestCreatedAt: relatedRequest.createdAt }, ...acceptedDonations]
         }
         return { ...alert, response }
       },

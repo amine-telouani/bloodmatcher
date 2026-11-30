@@ -14,7 +14,7 @@ export const ENDPOINTS = {
   responseDecline: (id: string | number) => `/api/responses/${id}/decline`,
   responseDonated: (id: string | number) => `/api/responses/${id}/donated`,
   responseAccepted: '/api/responses/accepted',
-  requestCreate: '/api/requests', // POST
+  requests: '/api/requests', // GET and POST
   requestById: (id: string | number) => `/api/requests/${id}`, // GET
   requestCancel: (id: string | number) => `/api/requests/${id}/cancel`, // POST
   adminPendingHospitals: '/api/admin/hospitals/pending',

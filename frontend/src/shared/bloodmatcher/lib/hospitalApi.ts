@@ -52,28 +52,6 @@ type BackendRequest = {
   currentRadiusKm?: number
 }
 
-// MOCK: no backend endpoint for "my requests", so ids of requests created in this browser are remembered
-const idsKey = () => `bm:hospitalRequests:${readSession()?.email ?? ''}`
-
-function readIds(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(idsKey()) ?? '[]')
-    return Array.isArray(v) ? v.map(String) : []
-  } catch {
-    return []
-  }
-}
-
-function saveId(id: string) {
-  try {
-    const ids = readIds().filter((x) => x !== id)
-    ids.unshift(id)
-    localStorage.setItem(idsKey(), JSON.stringify(ids.slice(0, 50)))
-  } catch {
-    /* storage unavailable */
-  }
-}
-
 function fromBackend(r: BackendRequest): BloodRequest {
   return {
     id: String(r.id),
@@ -102,25 +80,15 @@ export const hospitalApi = {
     return { id: '', name: s?.user?.name || email, email }
   },
 
-  requests: async (): Promise<BloodRequest[]> => {
-    const out: BloodRequest[] = []
-    for (const id of readIds()) {
-      try {
-        out.push(await getRequest(id))
-      } catch (err) {
-        if (!(err instanceof ApiError) || ![403, 404].includes(err.status)) throw err
-      }
-    }
-    return out.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-  },
+  requests: async (): Promise<BloodRequest[]> =>
+    (await apiFetch<BackendRequest[]>(ENDPOINTS.requests)).map(fromBackend),
 
   create: async (r: NewRequest): Promise<BloodRequest> => {
     try {
-      const res = await apiFetch<BackendRequest>(ENDPOINTS.requestCreate, {
+      const res = await apiFetch<BackendRequest>(ENDPOINTS.requests, {
         method: 'POST',
         body: { bloodType: r.bloodType, unitsNeeded: r.units, urgency: r.urgency },
       })
-      saveId(String(res.id))
       return fromBackend(res)
     } catch (err) {
       if (err instanceof ApiError && err.fieldErrors['unitsNeeded']) {
