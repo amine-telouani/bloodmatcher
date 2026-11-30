@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <title>Blood Matcher</title>
+  <circle cx="50" cy="50" r="50" fill="#BD000B"/>
+  <g fill="#FFFFFF">
+    <circle cx="38" cy="30" r="12"/>
+    <circle cx="65" cy="40" r="10"/>
+    <path d="M8 78 C6 64 12 47 24 43 C38 38 44 52 52 57 C57 61 61 54 67 51 C78 45 90 52 92 65 C93 71 91 78 87 83 C89 72 86 64 81 64 C74 64 68 73 58 73 C47 73 39 65 32 60 C23 54 14 59 11 67 C9 71 8 75 8 78 Z"/>
+    <path d="M33 76 C30 73 29 76 31 81 L40 99 L45 99 L54 83 C47 82 39 79 33 76 Z"/>
+  </g>
+</svg>
