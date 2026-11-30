@@ -100,13 +100,13 @@ class RequestEscalationServiceTest {
     }
 
     @Test
-    void stopsAtMaximumRadiusWithoutUpdatingTimestamp() {
+    void rechecksAtMaximumRadiusWithoutWideningAndRespectsDelay() {
         request.setCurrentRadiusKm(60);
-        LocalDateTime previous = request.getLastEscalationAt();
+        service.processRequest(100L);
         service.processRequest(100L);
         assertEquals(60, request.getCurrentRadiusKm());
-        assertEquals(previous, request.getLastEscalationAt());
-        verifyNoInteractions(matchingService);
+        assertEquals(now, request.getLastEscalationAt());
+        verify(matchingService, times(1)).notifyDonors(request);
     }
 
     @Test

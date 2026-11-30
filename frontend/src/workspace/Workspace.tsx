@@ -12,6 +12,7 @@ import { ApiError } from '../shared/bloodmatcher/lib/api'
 import { bloodLabel, STATUS_LABEL, URGENCY_LABEL } from '../shared/bloodmatcher/lib/blood'
 import { clearSession, readSession, type Role } from '../shared/bloodmatcher/lib/session'
 import { type BloodRequest } from '../shared/bloodmatcher/lib/hospitalApi'
+import type { DonorAlert } from '../shared/bloodmatcher/lib/donorApi'
 import { createPreview, live } from './data'
 import { WorkspaceFilter } from './WorkspaceFilter'
 import { NotificationBell } from './NotificationBell'
@@ -28,20 +29,44 @@ const date = (value?: string) => value ? new Date(value).toLocaleString(undefine
 const message = (error: unknown) => error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 const validId = (id: string) => /^[1-9][0-9]{0,18}$/.test(id)
 
-function useRead<T>(read: () => Promise<T>, key: string, expired: (error: unknown) => boolean) {
+function useRead<T>(read: () => Promise<T>, key: string, expired: (error: unknown) => boolean,
+  { enabled = true, pollMs = 0 } = {}) {
   const [value, setValue] = useState<T>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(true)
   const [revision, setRevision] = useState(0)
   useEffect(() => {
+    if (!enabled) return
     let active = true
+    let loading = false
     setBusy(true)
     setError('')
-    read().then((data) => { if (active) setValue(data) }).catch((err) => {
-      if (active && !expired(err)) setError(message(err))
-    }).finally(() => { if (active) setBusy(false) })
-    return () => { active = false }
-  }, [key, revision])
+    async function load(background = false) {
+      if (loading || (background && document.hidden)) return
+      loading = true
+      try {
+        const data = await read()
+        if (active) {
+          setValue(data)
+          setError('')
+        }
+      } catch (err) {
+        if (active && !expired(err) && !background) setError(message(err))
+      } finally {
+        loading = false
+        if (active && !background) setBusy(false)
+      }
+    }
+    void load()
+    const poll = () => { void load(true) }
+    const timer = pollMs ? window.setInterval(poll, pollMs) : undefined
+    if (pollMs) document.addEventListener('visibilitychange', poll)
+    return () => {
+      active = false
+      if (timer !== undefined) window.clearInterval(timer)
+      if (pollMs) document.removeEventListener('visibilitychange', poll)
+    }
+  }, [key, revision, enabled, pollMs])
   return { value, setValue, error, busy, refresh: () => setRevision((n) => n + 1) }
 }
 
@@ -81,6 +106,10 @@ export function Workspace({ role, preview, path }: { role: Role; preview: boolea
   }
   const access = !preview && (signedOut ? 'Your session has ended' : !session ? 'Sign in to continue' : session.role !== role ? 'This workspace is for a different role' : '')
   const props = { page, id, base, data: preview && previewData ? previewData : live, preview, expired }
+  const donorAlerts = useRead(props.data.donor.alerts, `alerts:${base}:${session?.email ?? ''}`, expired, {
+    enabled: role === 'donor' && !access && validRoute,
+    pollMs: 15000,
+  })
 
   return <div className="workspace">
     <a className="ws-skip" href="#workspace-content" onClick={(event) => { event.preventDefault(); focus.current?.focus() }}>Skip to content</a>
@@ -103,7 +132,7 @@ export function Workspace({ role, preview, path }: { role: Role; preview: boolea
         </nav> : null}
         <span className="ws-top-right">
           {!preview && <span className="ws-account">{session?.email}</span>}
-          {role === 'donor' && !access && <NotificationBell email={session?.email ?? 'preview'} base={base} load={props.data.donor.alerts} expired={expired} />}
+          {role === 'donor' && !access && <NotificationBell email={session?.email ?? 'preview'} base={base} alerts={donorAlerts.value} />}
         </span>
       </header>
       <main id="workspace-content" ref={focus} tabIndex={-1} className="ws-main">
@@ -111,7 +140,7 @@ export function Workspace({ role, preview, path }: { role: Role; preview: boolea
           <h1>{access || (detail ? role === 'donor' ? 'Alert details' : 'Request details' : title)}</h1>
           {access ? <div className="ws-card ws-state"><Link className="ws-primary" to={session && !signedOut ? `/${session.role}` : '/login'}>{session && !signedOut ? 'Open my workspace' : 'Sign in'}</Link></div>
             : !validRoute ? <Empty title="Page unavailable"><Link to={base}>Return to overview</Link></Empty>
-            : role === 'donor' ? <Donor {...props} receipt={receipt} setReceipt={setReceipt} />
+            : role === 'donor' ? <Donor {...props} alerts={donorAlerts} receipt={receipt} setReceipt={setReceipt} />
             : role === 'hospital' ? <Hospital {...props} /> : <Admin {...props} />}
         </motion.div>
       </main>
@@ -119,11 +148,14 @@ export function Workspace({ role, preview, path }: { role: Role; preview: boolea
   </div>
 }
 
-function Donor({ page, id, base, data, expired, receipt, setReceipt }: AreaProps & { receipt: string; setReceipt: (text: string) => void }) {
+function Donor({ page, id, base, data, expired, alerts, receipt, setReceipt }: AreaProps & {
+  alerts: ReturnType<typeof useRead<DonorAlert[]>>
+  receipt: string
+  setReceipt: (text: string) => void
+}) {
   const go = useNavigate()
   const location = useLocation()
   const profile = useRead(data.donor.profile, 'profile', expired)
-  const alerts = useRead(data.donor.alerts, 'alerts', expired)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [saved, setSaved] = useState(false)
@@ -137,6 +169,8 @@ function Donor({ page, id, base, data, expired, receipt, setReceipt }: AreaProps
     setPending(true)
     try {
       await data.donor.respond(alert.requestId, response)
+      alerts.setValue((items) => items?.filter((item) => item.responseId !== alert.responseId))
+      alerts.refresh()
       setReceipt(response === 'ACCEPTED' ? `Response accepted for ${alert.hospitalName}.` : `Response declined for ${alert.hospitalName}.`)
       go(inbox + location.search)
     } catch (err) {

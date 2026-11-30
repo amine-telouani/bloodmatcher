@@ -4,8 +4,8 @@ import { Bell } from 'lucide-react'
 import { type DonorAlert } from '../shared/bloodmatcher/lib/donorApi'
 import { bloodLabel } from '../shared/bloodmatcher/lib/blood'
 
-const POLL_MS = 15000
 const TOAST_MS = 6000
+const EMPTY_ALERTS: DonorAlert[] = []
 
 const keyOf = (alert: DonorAlert) => String(alert.responseId ?? alert.requestId)
 const storeKey = (email: string) => `bm-seen-alerts:${email}`
@@ -20,14 +20,12 @@ function writeSeen(email: string, seen: Set<string>) {
 type Props = {
   email: string
   base: string
-  load: () => Promise<DonorAlert[]>
-  expired: (error: unknown) => boolean
+  alerts?: DonorAlert[]
 }
 
-/** Bell with an unread badge. Polls the donor's alerts and toasts any that arrive while the page is open. */
-export function NotificationBell({ email, base, load, expired }: Props) {
+/** Bell and inbox display the same set of pending alerts. */
+export function NotificationBell({ email, base, alerts = EMPTY_ALERTS }: Props) {
   const location = useLocation()
-  const [alerts, setAlerts] = useState<DonorAlert[]>([])
   const [seen, setSeen] = useState(() => readSeen(email))
   const [open, setOpen] = useState(false)
   const [toast, setToast] = useState<DonorAlert | null>(null)
@@ -35,43 +33,24 @@ export function NotificationBell({ email, base, load, expired }: Props) {
   const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    let active = true
-    let timer: number | undefined
-    async function poll() {
-      if (document.hidden) return
-      try {
-        const next = await load()
-        if (!active) return
-        if (known.current) {
-          const fresh = next.find((a) => !known.current!.has(keyOf(a)))
-          if (fresh) {
-            setToast(fresh)
-            window.clearTimeout(timer)
-            timer = window.setTimeout(() => setToast(null), TOAST_MS)
-          }
-        }
-        known.current = new Set(next.map(keyOf))
-        setAlerts(next)
-      } catch (err) {
-        expired(err) // a failed poll is simply retried on the next tick
-      }
-    }
-    poll()
-    const interval = window.setInterval(poll, POLL_MS)
-    const onVisible = () => { if (!document.hidden) poll() }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => {
-      active = false
-      window.clearInterval(interval)
-      window.clearTimeout(timer)
-      document.removeEventListener('visibilitychange', onVisible)
-    }
-  }, [load])
+    if (alerts === EMPTY_ALERTS) return
+    const previous = known.current
+    const fresh = previous ? alerts.find((alert) => !previous.has(keyOf(alert))) : undefined
+    const next = new Set(alerts.map(keyOf))
+    known.current = next
+    setToast((current) => fresh ?? (current && next.has(keyOf(current)) ? current : null))
+  }, [alerts])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), TOAST_MS)
+    return () => window.clearTimeout(timer)
+  }, [toast])
 
   const unread = alerts.filter((a) => !seen.has(keyOf(a)))
 
   function markAllSeen() {
-    if (!alerts.length) return
+    if (!alerts.some((alert) => !seen.has(keyOf(alert)))) return
     const next = new Set([...seen, ...alerts.map(keyOf)])
     setSeen(next)
     writeSeen(email, next)

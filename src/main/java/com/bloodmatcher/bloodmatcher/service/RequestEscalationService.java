@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.OptionalInt;
 
 @Service
 @RequiredArgsConstructor
@@ -58,18 +57,14 @@ public class RequestEscalationService {
             return;
         }
 
-        OptionalInt nextRadius = MatchingRules.nextRadius(request.getCurrentRadiusKm());
-        if (nextRadius.isEmpty()) {
-            return;
-        }
-
         LocalDateTime nextEscalation = request.getLastEscalationAt()
                 .plusSeconds(delaySeconds(request.getUrgency()));
         if (now.isBefore(nextEscalation)) {
             return;
         }
 
-        request.setCurrentRadiusKm(nextRadius.getAsInt());
+        // Keep checking for newly eligible donors at the cap without widening the search.
+        MatchingRules.nextRadius(request.getCurrentRadiusKm()).ifPresent(request::setCurrentRadiusKm);
         request.setLastEscalationAt(now);
         matchingService.notifyDonors(request);
     }
