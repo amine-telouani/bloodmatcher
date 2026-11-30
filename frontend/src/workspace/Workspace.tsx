@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Activity, CalendarClock, ClipboardList, Droplet, HeartPulse, House, LogOut, Plus, ShieldCheck, UserRound } from 'lucide-react'
@@ -79,6 +79,41 @@ function Result({ state, children, keepVisible = false }: { state: ReadState; ch
 
 function Empty({ title, children }: { title: string; children: ReactNode }) {
   return <section className="ws-card ws-state"><HeartPulse aria-hidden="true" /><h2>{title}</h2><p>{children}</p></section>
+}
+
+function ConfirmationDialog({ title, children, action, dismissLabel = 'Go back', onDismiss, onConfirm }: {
+  title: string
+  children: ReactNode
+  action: string
+  dismissLabel?: string
+  onDismiss: () => void
+  onConfirm: () => void
+}) {
+  const heading = useId()
+  const description = useId()
+  const dialog = useRef<HTMLDialogElement>(null)
+  const safeAction = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const element = dialog.current!
+    element.showModal()
+    safeAction.current?.focus()
+    return () => { if (element.open) element.close() }
+  }, [])
+
+  function close(next: () => void) {
+    dialog.current?.close()
+    next()
+  }
+
+  return <dialog ref={dialog} className="ws-confirmation" aria-labelledby={heading} aria-describedby={description}
+    onCancel={(event) => { event.preventDefault(); close(onDismiss) }}>
+    <h2 id={heading}>{title}</h2>
+    <p id={description}>{children}</p>
+    <div className="ws-actions">
+      <button type="button" ref={safeAction} className="ws-secondary" onClick={() => close(onDismiss)}>{dismissLabel}</button>
+      <button type="button" className="ws-primary" onClick={() => close(onConfirm)}>{action}</button>
+    </div>
+  </dialog>
 }
 
 type AreaProps = { page: string; id: string; base: string; data: typeof live; preview: boolean; expired: (e: unknown) => boolean }
@@ -297,12 +332,14 @@ function HospitalDetail({ id, base, data, expired }: AreaProps) {
   const location = useLocation()
   const item = useRead(() => data.request(id), id, expired)
   const [sending, setSending] = useState(false)
+  const [confirmCancel, setConfirmCancel] = useState(false)
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
   const reduced = useReducedMotion()
   const request = item.value
   async function cancel() {
-    if (sending || !request || !window.confirm(`Cancel this ${bloodLabel(request.bloodType)} request?`)) return
+    if (sending || request?.status !== 'OPEN') return
+    setConfirmCancel(false)
     setSending(true)
     setError('')
     try {
@@ -315,13 +352,18 @@ function HospitalDetail({ id, base, data, expired }: AreaProps) {
   return <><Link className="ws-back" to={`${base}/requests${location.search}`}>Back to requests</Link><Result state={item} keepVisible={Boolean(request)}>{request && <>
     <section className="ws-card ws-feature"><div><span className="ws-tag">{STATUS_LABEL[request.status]}</span><h2>{bloodLabel(request.bloodType)} request</h2>
       <p>{request.units} {request.units === 1 ? 'unit' : 'units'} requested · Created {date(request.createdAt)}</p><p>Deadline <strong>{date(request.deadline)}</strong></p>
-      <div className="ws-actions"><button className="ws-secondary" disabled={sending || item.busy} onClick={item.refresh}>{item.busy ? 'Refreshing…' : 'Refresh request'}</button>{request.status === 'OPEN' && <button className="ws-danger" disabled={sending || item.busy} onClick={cancel}>{sending ? 'Canceling…' : 'Cancel request'}</button>}</div>
+      <div className="ws-actions"><button className="ws-secondary" disabled={sending || item.busy} onClick={item.refresh}>{item.busy ? 'Refreshing…' : 'Refresh request'}</button>{request.status === 'OPEN' && <button className="ws-danger" disabled={sending || item.busy} onClick={() => setConfirmCancel(true)}>{sending ? 'Canceling…' : 'Cancel request'}</button>}</div>
       {feedback && <p role="status">{feedback}</p>}{error && <p role="alert" className="ws-error">{error}</p>}
     </div><UrgencyBloodBag urgency={request.urgency} size="lg" emphasize /></section>
     <section className="ws-card ws-radius"><h2>Search radius</h2><p>{request.currentRadiusKm != null ? `Last reported radius: ${request.currentRadiusKm} km` : 'Radius unavailable'}</p>
       <ol aria-label="Search radius steps">{[5,15,30,60].map((step) => <motion.li key={step} aria-current={step === request.currentRadiusKm ? 'step' : undefined} animate={{ opacity: request.currentRadiusKm != null && step <= request.currentRadiusKm ? 1 : .64 }} transition={{ duration: reduced ? 0 : .22 }}>{step} km</motion.li>)}</ol>
     </section>
     <HospitalDonations id={id} data={data} expired={expired} />
+    {confirmCancel && request.status === 'OPEN' && <ConfirmationDialog
+      title={`Cancel this ${bloodLabel(request.bloodType)} request?`}
+      action="Cancel request" dismissLabel="Keep request" onDismiss={() => setConfirmCancel(false)} onConfirm={cancel}>
+      The search for donors will stop.
+    </ConfirmationDialog>}
     </>}</Result></>
 }
 
@@ -338,7 +380,7 @@ function HospitalDonations({ id, data, expired }: Pick<AreaProps, 'id' | 'data' 
     title="Accepted donors"
     empty="No accepted donations are awaiting confirmation."
     label="Confirm donation"
-    confirm={(row) => `Confirm that ${row.name} completed this donation?`}
+    confirmation={(row) => `Confirm that ${row.name} completed this donation.`}
     success={(row) => `Donation confirmed for ${row.name}.`}
     act={data.donate}
     expired={expired}
@@ -358,8 +400,8 @@ function Admin(props: AreaProps) {
       read={async () => (await data.pendingHospitals()).map(({ id, name, city }) => ({ id, name, detail: city }))}
       title="Pending hospitals"
       empty="No hospitals are awaiting verification."
-      label="Verify"
-      confirm={(row) => `Verify ${row.name}?`}
+      label="Verify hospital"
+      confirmation={(row) => `Verify ${row.name} so it can post blood requests.`}
       success={(row) => `${row.name} is verified.`}
       act={data.verify}
       expired={expired}
@@ -388,23 +430,25 @@ function AdminOverview({ data, expired, base }: AreaProps) {
 
 type PendingRow = { id: number; name: string; detail: string }
 
-function PendingActions({ readKey, read, title, empty, label, confirm, success, act, expired }: {
+function PendingActions({ readKey, read, title, empty, label, confirmation, success, act, expired }: {
   readKey: string
   read: () => Promise<PendingRow[]>
   title: string
   empty: string
   label: string
-  confirm: (row: PendingRow) => string
+  confirmation: (row: PendingRow) => string
   success: (row: PendingRow) => string
   act: (id: number) => Promise<unknown>
   expired: AreaProps['expired']
 }) {
   const list = useRead(read, readKey, expired)
   const [pending, setPending] = useState<number>()
+  const [selected, setSelected] = useState<PendingRow>()
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
   async function submit(row: PendingRow) {
-    if (pending !== undefined || !window.confirm(confirm(row))) return
+    if (pending !== undefined) return
+    setSelected(undefined)
     setPending(row.id)
     setFeedback('')
     setError('')
@@ -422,7 +466,11 @@ function PendingActions({ readKey, read, title, empty, label, confirm, success, 
     {error && <p role="alert" className="ws-error">{error}</p>}
     <Result state={list}>{list.value?.length ? <ul className="ws-list">{list.value.map((row) => <li key={row.id} className="ws-action-row">
       <span><strong>{row.name}</strong><small>{row.detail}</small></span>
-      <button className="ws-primary" disabled={pending !== undefined} onClick={() => submit(row)}>{pending === row.id ? 'Saving…' : label}</button>
+      <button className="ws-primary" disabled={pending !== undefined} onClick={() => setSelected(row)}>{pending === row.id ? 'Saving…' : label}</button>
     </li>)}</ul> : <p className="ws-card ws-state">{empty}</p>}</Result>
+    {selected && <ConfirmationDialog title={label} action={label}
+      onDismiss={() => setSelected(undefined)} onConfirm={() => submit(selected)}>
+      {confirmation(selected)}
+    </ConfirmationDialog>}
   </section>
 }

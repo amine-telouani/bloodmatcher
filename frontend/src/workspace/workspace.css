@@ -151,6 +151,11 @@
 .ws-text { text-decoration: underline; margin-left: 6px; }
 .workspace button:disabled { opacity: .56; cursor: not-allowed; }
 .ws-error, .ws-notice { padding: 10px 14px; background: #f9d9dc; border-radius: 10px; color: #73162a; }
+.ws-confirmation { box-sizing: border-box; width: min(100% - 32px, 420px); max-height: calc(100% - 32px); margin: auto; padding: 24px; border: 1px solid var(--ws-border); border-radius: 18px; background: var(--ws-paper); color: inherit; box-shadow: 0 20px 70px #24161b40; overflow: auto; }
+.ws-confirmation::backdrop { background: #24161b80; }
+.ws-confirmation h2 { margin: 0 0 8px; overflow-wrap: anywhere; }
+.ws-confirmation p { margin: 0 0 20px; overflow-wrap: anywhere; }
+.ws-confirmation .ws-actions { justify-content: flex-end; }
 .ws-state { display: grid; justify-items: start; gap: 8px; }
 .ws-state svg { color: #a71e35; }
 .ws-radius ol { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0; list-style: none; }
