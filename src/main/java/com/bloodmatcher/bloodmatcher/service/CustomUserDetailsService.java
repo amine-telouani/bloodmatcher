@@ -15,9 +15,8 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-
         com.bloodmatcher.bloodmatcher.entity.User user = userRepository
-                    .findByEmail(email)
+                    .findForAuthentication(email)
                     .orElseThrow(() -> new UsernameNotFoundException("Invalid email or password"));
 
         return org.springframework.security.core.userdetails.User

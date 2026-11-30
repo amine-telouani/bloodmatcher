@@ -3,7 +3,7 @@ package com.bloodmatcher.bloodmatcher.exception;
 public class EmailAlreadyUsedException extends RuntimeException {
 
     public EmailAlreadyUsedException(String email){
-        super("Email already in use " + email);
+        super("Email already in use");
     }
 
 }

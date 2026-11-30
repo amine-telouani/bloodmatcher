@@ -19,6 +19,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 
+import java.util.Locale;
+
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -30,66 +32,71 @@ public class AuthService {
 
     @Transactional
     public AuthResponse registerDonor(RegisterDonorRequest request) {
+        String email = normalizeEmail(request.getEmail());
 
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new EmailAlreadyUsedException(request.getEmail());
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new EmailAlreadyUsedException(email);
         }
 
         User user = new User();
-        user.setEmail(request.getEmail());
+        user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setRole(Role.DONOR);
         userRepository.save(user);
 
         Donor donor = new Donor();
         donor.setUser(user);
-        donor.setFullName(request.getFullName());
-        donor.setPhone(request.getPhone());
+        donor.setFullName(request.getFullName().trim());
+        donor.setPhone(request.getPhone().trim());
         donor.setBloodType(request.getBloodType());
         donor.setLatitude(request.getLatitude());
         donor.setLongitude(request.getLongitude());
         donorRepository.save(donor);
 
-        return new AuthResponse(request.getEmail(), Role.DONOR.name(), "Registration successful");
+        return new AuthResponse(email, Role.DONOR.name(), "Registration successful");
     }
 
     @Transactional
     public AuthResponse registerHospital(RegisterHospitalRequest request) {
+        String email = normalizeEmail(request.getEmail());
 
-        if (userRepository.existsByEmail(request.getEmail())) {
-            throw new EmailAlreadyUsedException(request.getEmail());
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new EmailAlreadyUsedException(email);
         }
 
         User user = new User();
-        user.setEmail(request.getEmail());
+        user.setEmail(email);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         user.setRole(Role.HOSPITAL);
         userRepository.save(user);
 
         Hospital hospital = new Hospital();
         hospital.setUser(user);
-        hospital.setName(request.getName());
-        hospital.setCity(request.getCity());
+        hospital.setName(request.getName().trim());
+        hospital.setCity(request.getCity().trim());
         hospital.setLatitude(request.getLatitude());
         hospital.setLongitude(request.getLongitude());
         hospital.setVerified(false);
         hospitalRepository.save(hospital);
 
-        return new AuthResponse(request.getEmail(), Role.HOSPITAL.name(), "Registration successful. Your account must be verified by an admin.");
+        return new AuthResponse(email, Role.HOSPITAL.name(), "Registration successful. Your account must be verified by an admin.");
     }
 
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-
-        User user = userRepository.findByEmail(request.getEmail())
+        User user = userRepository.findForAuthentication(request.getEmail())
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())){
+        if (!user.isEnabled() || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BadCredentialsException("Invalid email or password");
         }
 
         return new AuthResponse(user.getEmail(), user.getRole().name(), "Login successful");
 
+    }
+
+    private String normalizeEmail(String email) {
+        return email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
     }
 
 }

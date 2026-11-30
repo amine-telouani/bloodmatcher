@@ -9,16 +9,16 @@ import lombok.Setter;
 
 public class RegisterHospitalRequest {
 
-    @Email @NotBlank
+    @Email @NotBlank @Size(max = 254)
     private String email;
 
-    @NotBlank @Size(min = 8)
+    @NotBlank @Size(min = 8, max = 72)
     private String password;
 
-    @NotBlank
+    @NotBlank @Size(max = 150)
     private String name;
 
-    @NotBlank
+    @NotBlank @Size(max = 100)
     private String city;
 
     @NotNull @DecimalMin("-90") @DecimalMax("90")

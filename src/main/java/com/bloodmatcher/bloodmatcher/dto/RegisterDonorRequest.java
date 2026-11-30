@@ -9,16 +9,17 @@ import lombok.Setter;
 @Setter
 public class RegisterDonorRequest {
 
-    @Email @NotBlank
+    @Email @NotBlank @Size(max = 254)
     private String email;
 
-    @NotBlank @Size(min = 8)
+    @NotBlank @Size(min = 8, max = 72)
     private String password;
 
-    @NotBlank
+    @NotBlank @Size(max = 120)
     private String fullName;
 
-    @NotBlank
+    @NotBlank @Size(min = 7, max = 20)
+    @Pattern(regexp = "^\\+?[\\d\\s()-]{7,20}$", message = "Invalid phone number")
     private String phone;
 
     @NotNull
