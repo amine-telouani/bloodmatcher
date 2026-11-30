@@ -1,11 +1,18 @@
 package com.bloodmatcher.bloodmatcher.service;
 
 import com.bloodmatcher.bloodmatcher.dto.AcceptedDonationResponse;
+import com.bloodmatcher.bloodmatcher.entity.BloodRequest;
+import com.bloodmatcher.bloodmatcher.entity.Donor;
 import com.bloodmatcher.bloodmatcher.entity.DonorResponse;
+import com.bloodmatcher.bloodmatcher.enums.RequestStatus;
 import com.bloodmatcher.bloodmatcher.enums.ResponseStatus;
+import com.bloodmatcher.bloodmatcher.repository.BloodRequestRepository;
+import com.bloodmatcher.bloodmatcher.repository.DonorRepository;
 import com.bloodmatcher.bloodmatcher.repository.DonorResponseRepository;
+import com.bloodmatcher.bloodmatcher.util.EligibilityUtils;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +26,18 @@ import java.util.List;
 public class ResponseService {
 
     private final DonorResponseRepository donorResponseRepository;
+    private final BloodRequestRepository bloodRequestRepository;
+    private final DonorRepository donorRepository;
+
+    @Value("${app.donation.cooldown-days}")
+    private int cooldownDays;
 
     @Transactional(readOnly = true)
     public List<AcceptedDonationResponse> getAcceptedDonations(String hospitalEmail) {
-        return donorResponseRepository.findByRequestHospitalUserEmailAndStatusOrderByRespondedAtDesc(
-                hospitalEmail, ResponseStatus.ACCEPTED).stream()
+        LocalDate today = LocalDate.now();
+        return donorResponseRepository.findByRequestHospitalUserEmailAndStatusAndRequestStatusAndRequestDeadlineAfterOrderByRespondedAtDesc(
+                hospitalEmail, ResponseStatus.ACCEPTED, RequestStatus.OPEN, LocalDateTime.now()).stream()
+                .filter(response -> EligibilityUtils.isPastCooldown(response.getDonor().getLastDonationDate(), cooldownDays, today))
                 .map(response -> new AcceptedDonationResponse(response.getId(), response.getRequest().getId(),
                         response.getDonor().getFullName(), response.getRequest().getBloodType(),
                         response.getRequest().getCreatedAt()))
@@ -32,8 +46,12 @@ public class ResponseService {
 
     @Transactional
     public DonorResponse accept(Long id, String email) {
-        DonorResponse response = getResponseForDonor(id, email);
+        DonorResponse response = getLockedResponse(id);
+        Donor donor = lockDonor(response);
+        ensureDonorOwnsResponse(donor, email);
         ensureNotAnswered(response);
+        ensureOpen(response.getRequest());
+        ensurePastCooldown(donor, LocalDate.now());
         response.setStatus(ResponseStatus.ACCEPTED);
         response.setRespondedAt(LocalDateTime.now());
         return response;
@@ -41,7 +59,8 @@ public class ResponseService {
 
     @Transactional
     public DonorResponse decline(Long id, String email) {
-        DonorResponse response = getResponseForDonor(id, email);
+        DonorResponse response = getLockedResponse(id);
+        ensureDonorOwnsResponse(response.getDonor(), email);
         ensureNotAnswered(response);
         response.setStatus(ResponseStatus.DECLINED);
         response.setRespondedAt(LocalDateTime.now());
@@ -50,29 +69,59 @@ public class ResponseService {
 
     @Transactional
     public DonorResponse donated(Long id, String email) {
-        DonorResponse response = donorResponseRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Response not found"));
+        DonorResponse response = getLockedResponse(id);
+        BloodRequest request = response.getRequest();
 
-        if (!response.getRequest().getHospital().getUser().getEmail().equals(email)) {
+        if (!request.getHospital().getUser().getEmail().equals(email)) {
             throw new AccessDeniedException("Not your request");
         }
         if (response.getStatus() != ResponseStatus.ACCEPTED) {
             throw new IllegalStateException("Donor has not accepted");
         }
+        Donor donor = lockDonor(response);
+        ensureOpen(request);
+        LocalDate today = LocalDate.now();
+        ensurePastCooldown(donor, today);
 
+        long confirmed = donorResponseRepository.countByRequestIdAndStatusIn(request.getId(), List.of(ResponseStatus.DONATED));
         response.setStatus(ResponseStatus.DONATED);
-        response.getDonor().setLastDonationDate(LocalDate.now());
+        donor.setLastDonationDate(today);
+        if (confirmed + 1 >= request.getUnitsNeeded()) {
+            request.setStatus(RequestStatus.FULFILLED);
+        }
         return response;
     }
 
-    private DonorResponse getResponseForDonor(Long id, String email) {
-        DonorResponse response = donorResponseRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Response not found"));
-
-        if (!response.getDonor().getUser().getEmail().equals(email)) {
+    private void ensureDonorOwnsResponse(Donor donor, String email) {
+        if (!donor.getUser().getEmail().equals(email)) {
             throw new AccessDeniedException("Not your response");
         }
-        return response;
+    }
+
+    private DonorResponse getLockedResponse(Long id) {
+        Long requestId = donorResponseRepository.findRequestIdByResponseId(id)
+                .orElseThrow(() -> new EntityNotFoundException("Response not found"));
+        bloodRequestRepository.findByIdForUpdate(requestId)
+                .orElseThrow(() -> new EntityNotFoundException("Request not found"));
+        return donorResponseRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Response not found"));
+    }
+
+    private Donor lockDonor(DonorResponse response) {
+        return donorRepository.findByIdForUpdate(response.getDonor().getId())
+                .orElseThrow(() -> new EntityNotFoundException("Donor not found"));
+    }
+
+    private void ensureOpen(BloodRequest request) {
+        if (request.getStatus() != RequestStatus.OPEN || !request.getDeadline().isAfter(LocalDateTime.now())) {
+            throw new IllegalStateException("This request is no longer open");
+        }
+    }
+
+    private void ensurePastCooldown(Donor donor, LocalDate today) {
+        if (!EligibilityUtils.isPastCooldown(donor.getLastDonationDate(), cooldownDays, today)) {
+            throw new IllegalStateException("Donor is eligible again on " + donor.getLastDonationDate().plusDays(cooldownDays));
+        }
     }
 
     private void ensureNotAnswered(DonorResponse response) {

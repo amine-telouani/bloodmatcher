@@ -54,6 +54,11 @@ public class RequestEscalationService {
         long occupied = donorResponseRepository.countByRequestIdAndStatusIn(
                 requestId, List.of(ResponseStatus.ACCEPTED, ResponseStatus.DONATED));
         if (occupied >= request.getUnitsNeeded()) {
+            long confirmed = donorResponseRepository.countByRequestIdAndStatusIn(
+                    requestId, List.of(ResponseStatus.DONATED));
+            if (confirmed >= request.getUnitsNeeded()) {
+                request.setStatus(RequestStatus.FULFILLED);
+            }
             return;
         }
 

@@ -2,15 +2,20 @@ package com.bloodmatcher.bloodmatcher.service;
 
 import com.bloodmatcher.bloodmatcher.entity.Donor;
 import com.bloodmatcher.bloodmatcher.entity.DonorResponse;
+import com.bloodmatcher.bloodmatcher.enums.RequestStatus;
 import com.bloodmatcher.bloodmatcher.enums.ResponseStatus;
 import com.bloodmatcher.bloodmatcher.repository.DonorRepository;
 import com.bloodmatcher.bloodmatcher.repository.DonorResponseRepository;
 import com.bloodmatcher.bloodmatcher.dto.UpdateDonorRequest;
+import com.bloodmatcher.bloodmatcher.util.EligibilityUtils;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -19,6 +24,9 @@ public class DonorService {
 
     private final DonorRepository donorRepository;
     private final DonorResponseRepository donorResponseRepository;
+
+    @Value("${app.donation.cooldown-days}")
+    private int cooldownDays;
 
     @Transactional(readOnly = true)
     public Donor getDonorForUser(String email) {
@@ -43,7 +51,11 @@ public class DonorService {
 
     @Transactional(readOnly = true)
     public List<DonorResponse> getNotifiedAlerts(String email) {
-        getDonorForUser(email);
-        return donorResponseRepository.findByDonorUserEmailAndStatus(email, ResponseStatus.NOTIFIED);
+        Donor donor = getDonorForUser(email);
+        if (!EligibilityUtils.isPastCooldown(donor.getLastDonationDate(), cooldownDays, LocalDate.now())) {
+            return List.of();
+        }
+        return donorResponseRepository.findByDonorUserEmailAndStatusAndRequestStatusAndRequestDeadlineAfter(
+                email, ResponseStatus.NOTIFIED, RequestStatus.OPEN, LocalDateTime.now());
     }
 }

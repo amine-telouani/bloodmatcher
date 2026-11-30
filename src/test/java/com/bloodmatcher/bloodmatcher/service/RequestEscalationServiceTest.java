@@ -120,6 +120,18 @@ class RequestEscalationServiceTest {
     }
 
     @Test
+    void closesLegacyOpenRequestWhenAllUnitsWereAlreadyConfirmed() {
+        when(donorResponseRepository.countByRequestIdAndStatusIn(
+                100L, List.of(ResponseStatus.ACCEPTED, ResponseStatus.DONATED))).thenReturn(2L);
+        when(donorResponseRepository.countByRequestIdAndStatusIn(
+                100L, List.of(ResponseStatus.DONATED))).thenReturn(2L);
+        service.processRequest(100L);
+        assertEquals(RequestStatus.FULFILLED, request.getStatus());
+        assertEquals(5, request.getCurrentRadiusKm());
+        verifyNoInteractions(matchingService);
+    }
+
+    @Test
     void escalatesWhenSomePlacesRemainFree() {
         when(donorResponseRepository.countByRequestIdAndStatusIn(anyLong(), anyCollection()))
                 .thenReturn(1L);

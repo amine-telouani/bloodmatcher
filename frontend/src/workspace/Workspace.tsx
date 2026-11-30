@@ -358,7 +358,7 @@ function HospitalDetail({ id, base, data, expired }: AreaProps) {
     <section className="ws-card ws-radius"><h2>Search radius</h2><p>{request.currentRadiusKm != null ? `Last reported radius: ${request.currentRadiusKm} km` : 'Radius unavailable'}</p>
       <ol aria-label="Search radius steps">{[5,15,30,60].map((step) => <motion.li key={step} aria-current={step === request.currentRadiusKm ? 'step' : undefined} animate={{ opacity: request.currentRadiusKm != null && step <= request.currentRadiusKm ? 1 : .64 }} transition={{ duration: reduced ? 0 : .22 }}>{step} km</motion.li>)}</ol>
     </section>
-    <HospitalDonations id={id} data={data} expired={expired} />
+    <HospitalDonations id={id} data={data} expired={expired} onConfirmed={item.refresh} />
     {confirmCancel && request.status === 'OPEN' && <ConfirmationDialog
       title={`Cancel this ${bloodLabel(request.bloodType)} request?`}
       action="Cancel request" dismissLabel="Keep request" onDismiss={() => setConfirmCancel(false)} onConfirm={cancel}>
@@ -367,7 +367,9 @@ function HospitalDetail({ id, base, data, expired }: AreaProps) {
     </>}</Result></>
 }
 
-function HospitalDonations({ id, data, expired }: Pick<AreaProps, 'id' | 'data' | 'expired'>) {
+function HospitalDonations({ id, data, expired, onConfirmed }: Pick<AreaProps, 'id' | 'data' | 'expired'> & {
+  onConfirmed?: () => void
+}) {
   return <PendingActions
     readKey={`donations:${id}`}
     read={async () => (await data.acceptedDonations())
@@ -382,7 +384,10 @@ function HospitalDonations({ id, data, expired }: Pick<AreaProps, 'id' | 'data' 
     label="Confirm donation"
     confirmation={(row) => `Confirm that ${row.name} completed this donation.`}
     success={(row) => `Donation confirmed for ${row.name}.`}
-    act={data.donate}
+    act={async (id) => {
+      await data.donate(id)
+      onConfirmed?.()
+    }}
     expired={expired}
   />
 }
