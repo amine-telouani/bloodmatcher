@@ -214,7 +214,7 @@ function Donor({ page, id, base, data, expired, alerts, receipt, setReceipt }: A
   }
   if (page === 'profile') return <Result state={profile}>{profile.value && <div className="ws-grid">
     <div className="ws-card"><DonorProfileForm profile={profile.value} api={data.donor} onAuthFailed={expired} onSaved={(value) => { profile.setValue(value); setSaved(true) }} />{saved && <p role="status">Profile saved.</p>}</div>
-    <div className="ws-card"><h2>Availability</h2><AvailabilitySwitch available={profile.value.available} api={data.donor} onChanged={profile.setValue} onAuthFailed={expired} /></div>
+    <div className="ws-card"><h2>Availability</h2><AvailabilitySwitch available={profile.value.available} lastDonationDate={profile.value.lastDonationAt} api={data.donor} onChanged={profile.setValue} onAuthFailed={expired} /></div>
   </div>}</Result>
   if (id) return <><Link className="ws-back" to={inbox + location.search}>Back to alerts</Link><Result state={alerts}>{alert ?
     <section className="ws-card ws-feature">
@@ -239,7 +239,7 @@ function Donor({ page, id, base, data, expired, alerts, receipt, setReceipt }: A
   }
   const next = sorted[0]
   return <><div className="ws-grid"><Result state={profile}>{profile.value && <>
-    <div className="ws-card ws-welcome"><span className="ws-tag">{bloodLabel(profile.value.bloodType)} donor</span><h2>Welcome, {profile.value.fullName.split(' ')[0]}</h2><AvailabilitySwitch available={profile.value.available} api={data.donor} onChanged={profile.setValue} onAuthFailed={expired} /></div>
+    <div className="ws-card ws-welcome"><span className="ws-tag">{bloodLabel(profile.value.bloodType)} donor</span><h2>Welcome, {profile.value.fullName.split(' ')[0]}</h2><AvailabilitySwitch available={profile.value.available} lastDonationDate={profile.value.lastDonationAt} api={data.donor} onChanged={profile.setValue} onAuthFailed={expired} /></div>
     <DonationWindowCard lastDonationDate={profile.value.lastDonationAt} available={profile.value.available} />
   </>}</Result></div>
     <section aria-labelledby="ws-incoming">

@@ -155,6 +155,7 @@ function DonorDashboardPage() {
                   {shownLoad === 'ready' && profile && (
                       <AvailabilitySwitch
                           available={profile.available}
+                          lastDonationDate={profile.lastDonationAt}
                           api={api}
                           onChanged={setProfile}
                           onAuthFailed={fail}

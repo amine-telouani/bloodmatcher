@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { getDonationWindow, parseDateOnly, dayNumberToISO } from '../src/animation/shared/lib/donationWindow.ts'
+import { getAlertStatus, getDonationWindow, parseDateOnly, dayNumberToISO } from '../src/animation/shared/lib/donationWindow.ts'
 
 test('missing dates have no invented history', () => {
   assert.equal(getDonationWindow(null).status, 'no-record')
@@ -51,4 +51,21 @@ test('ISO fixture timestamps preserve their recorded date component', () => {
 
 test('an out-of-range leap day is rejected', () => {
   assert.equal(parseDateOnly('2025-02-29'), null)
+})
+
+test('an available donor shows as waiting until the window opens', () => {
+  const onDay = (today) => getAlertStatus(true, getDonationWindow('2026-01-01', today))
+  assert.equal(onDay(new Date(2026, 0, 1)), 'waiting')
+  assert.equal(onDay(new Date(2026, 2, 31, 23, 59)), 'waiting')
+  assert.equal(onDay(new Date(2026, 3, 1)), 'available')
+})
+
+test('a donor with no recorded donation is not held back', () => {
+  assert.equal(getAlertStatus(true, getDonationWindow(null)), 'available')
+})
+
+test('the donor\'s own pause is shown even during the waiting period', () => {
+  const waiting = getDonationWindow('2026-01-01', new Date(2026, 0, 2))
+  assert.equal(getAlertStatus(false, waiting), 'paused')
+  assert.equal(getAlertStatus(false, getDonationWindow(null)), 'paused')
 })

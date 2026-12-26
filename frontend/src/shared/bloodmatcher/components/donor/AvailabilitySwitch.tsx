@@ -1,20 +1,37 @@
 
 import { useState } from 'react'
 
+import { COOLDOWN_DAYS, formatDay, getAlertStatus, getDonationWindow } from '../../../../animation/shared/lib/donationWindow'
 import { ApiError } from '../../lib/api'
 import type { DonorProfile, donorApi } from '../../lib/donorApi'
 
 type Props = {
   available: boolean
+  lastDonationDate: string | null
   api: typeof donorApi
   onChanged: (p: DonorProfile) => void
   onAuthFailed: (err: unknown) => boolean
 }
 
-/** Whether hospitals may alert this donor. Saves on toggle; reports failure inline. */
-export function AvailabilitySwitch({ available, api, onChanged, onAuthFailed }: Props) {
+/**
+ * Whether hospitals may alert this donor. Saves on toggle; reports failure inline.
+ * The switch shows the donor's own setting; the text also accounts for the waiting period.
+ */
+export function AvailabilitySwitch({ available, lastDonationDate, api, onChanged, onAuthFailed }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const donationWindow = getDonationWindow(lastDonationDate)
+  const status = getAlertStatus(available, donationWindow)
+
+  let label = 'Available to donate'
+  let hint = 'Hospitals nearby can alert you.'
+  if (status === 'paused') {
+    label = 'Paused'
+    hint = 'You won’t get new alerts.'
+  } else if (donationWindow.status === 'waiting') {
+    label = `Available from ${formatDay(donationWindow.nextDay, 'short')}`
+    hint = `No new alerts during your ${COOLDOWN_DAYS}-day waiting period.`
+  }
 
   async function toggle() {
     setSaving(true)
@@ -44,10 +61,10 @@ export function AvailabilitySwitch({ available, api, onChanged, onAuthFailed }: 
         <span className="dd-switch-track" aria-hidden="true">
           <span className="dd-switch-thumb" />
         </span>
-        <span className="dd-switch-label">{available ? 'Available to donate' : 'Paused'}</span>
+        <span className="dd-switch-label">{label}</span>
       </button>
       <span id="dd-avail-hint" className="bm-hint">
-        {saving ? 'Saving…' : available ? 'Hospitals nearby can alert you.' : 'You won’t get new alerts.'}
+        {saving ? 'Saving…' : hint}
       </span>
       {error && (
         <p className="bm-error dd-avail-error" role="alert">

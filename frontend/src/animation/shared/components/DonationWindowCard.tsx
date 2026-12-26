@@ -1,8 +1,8 @@
 import React, { useId } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { CalendarDays, CirclePause, CircleCheck } from 'lucide-react'
+import { CalendarClock, CalendarDays, CirclePause, CircleCheck } from 'lucide-react'
 
-import { COOLDOWN_DAYS, formatDay, getDonationWindow } from '../lib/donationWindow'
+import { COOLDOWN_DAYS, formatDay, getAlertStatus, getDonationWindow, type AlertStatus } from '../lib/donationWindow'
 import { EASE_OUT } from '../tokens'
 
 type Props = {
@@ -32,7 +32,7 @@ export function DonationWindowCard({ lastDonationDate, available, today, classNa
           <CalendarDays className="h-5 w-5 text-red-dark" aria-hidden />
           Next donation window
         </h3>
-        <AvailabilityBadge available={available} />
+        <AvailabilityBadge status={getAlertStatus(available, w)} />
       </div>
 
       {w.status === 'waiting' && (
@@ -119,8 +119,16 @@ export function DonationWindowCard({ lastDonationDate, available, today, classNa
   )
 }
 
-function AvailabilityBadge({ available }: { available: boolean }) {
-  return available ? (
+function AvailabilityBadge({ status }: { status: AlertStatus }) {
+  if (status === 'waiting') {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-cream px-2.5 py-1 text-xs font-semibold text-ink ring-1 ring-ink/20">
+        <CalendarClock className="h-3.5 w-3.5" aria-hidden />
+        Waiting period
+      </span>
+    )
+  }
+  return status === 'available' ? (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-blush px-2.5 py-1 text-xs font-semibold text-ink">
       <span className="h-1.5 w-1.5 rounded-full bg-red-dark" aria-hidden />
       Available
