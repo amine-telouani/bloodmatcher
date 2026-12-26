@@ -145,6 +145,6 @@ git checkout -b feature/your-task
 | A/B | event publishing | implemented (DonorsMatchedEvent and after-commit notification listener) |
 | B | escalation scheduler | implemented |
 | B | admin endpoints and demo seed data | implemented |
-| A/B | tests | 95 passing |
+| A/B | tests | 122 passing |
 
 Shared names: enums in `enums` (`BloodType` constants `A_POS, A_NEG, B_POS, B_NEG, AB_POS, AB_NEG, O_POS, O_NEG`); latitude and longitude are `double`, `lastDonationDate` is `LocalDate`, `available` is `boolean`; every enum is stored with `@Enumerated(EnumType.STRING)`.

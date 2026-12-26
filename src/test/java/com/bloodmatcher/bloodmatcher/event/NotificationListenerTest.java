@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import com.bloodmatcher.bloodmatcher.notification.LogNotificationSender;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -38,7 +39,8 @@ class NotificationListenerTest {
     @BeforeEach
     void setUp() {
         transactions = new TransactionTemplate(transactionManager);
-        logger = (Logger) LoggerFactory.getLogger(NotificationListener.class);
+        // The listener delegates to the sender, which writes the "donor notified" line.
+        logger = (Logger) LoggerFactory.getLogger(LogNotificationSender.class);
         previousLevel = logger.getLevel();
         logger.setLevel(Level.INFO);
         logAppender = new ListAppender<>();
