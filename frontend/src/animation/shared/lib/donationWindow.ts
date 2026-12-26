@@ -74,3 +74,14 @@ export function getDonationWindow(lastDonationDate: string | null, today: Date =
   }
   return { status: 'open', lastDay, nextDay }
 }
+
+export type AlertStatus = 'paused' | 'waiting' | 'available'
+
+/**
+ * Whether hospitals can alert this donor right now. The donor's own pause comes first;
+ * otherwise the waiting period holds alerts back even though they are set as available.
+ */
+export function getAlertStatus(available: boolean, window: DonationWindow): AlertStatus {
+  if (!available) return 'paused'
+  return window.status === 'waiting' ? 'waiting' : 'available'
+}
